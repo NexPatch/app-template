@@ -39,14 +39,21 @@ jobs:
         id: pg
         run: |
           set -euo pipefail
-          cid=$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 "$PG_IMAGE")
+          # The job runs in the runner's container on the host's rootless Docker
+          # (NexPatch/infra ops/runners/build): a port published on the host is not
+          # this container's 127.0.0.1. So Postgres joins this container's network
+          # namespace (its hostname is its container ID), on a port of its own.
+          port=$((20000 + RANDOM % 20000))
+          cid=$(docker run -d --rm --network "container:$(hostname)" \
+            -e POSTGRES_HOST_AUTH_METHOD=trust "$PG_IMAGE" -c "port=$port")
           echo "cid=$cid" >> "$GITHUB_OUTPUT"
           # Over TCP: the entrypoint's first, temporary server listens on the socket only.
           for _ in $(seq 60); do
-            docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres -q && break
+            pg_ready=0
+            docker exec "$cid" pg_isready -h 127.0.0.1 -p "$port" -U postgres -q && { pg_ready=1; break; }
             sleep 1
           done
-          port=$(docker port "$cid" 5432/tcp | head -n 1 | sed 's/.*://')
+          if [ "$pg_ready" != 1 ]; then docker logs "$cid"; exit 1; fi
           echo "TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
       - name: Tests
         run: uv run pytest
