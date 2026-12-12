@@ -119,17 +119,19 @@ python3 -m app.appconfig
 
 In the sandbox, the app's folder is `/workspace/<name>`. Stage it with the
 app bridge (it is the only address the sandbox reaches), leaving out what is
-built locally:
+built locally and `.github/` (CI is not the agent's to change):
 
 ```bash
 tar czf - -C /workspace/<name> \
-    --exclude=.git --exclude=.venv --exclude=__pycache__ \
+    --exclude=./.github --exclude=.git --exclude=.venv --exclude=__pycache__ \
     --exclude=.pytest_cache --exclude=.ruff_cache . \
   | curl -sS --data-binary @- -H 'Content-Type: application/gzip' http://bridge:8090/stage
 ```
 
 It answers `{"stage_id": "...", "files": n}`. The bridge refuses more than
-20 MiB or 2000 files, a file over 2 MiB, links and `.git/`. Then call the
+20 MiB or 2000 files, a file over 2 MiB, links, `.git/` and `.github/`. It
+lays what you stage on top of the repository's `main`: a file you leave out
+stays, a file you stage replaces it. Then call the
 tool **`propose_app(app, stage_id, title, summary)`**: `app` is the name in
 `app.toml`, `title` a Conventional Commit (`feat: track our offers`),
 `summary` what the app does, for whom, which needs it asks for and why. The
