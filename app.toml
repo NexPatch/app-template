@@ -1,0 +1,15 @@
+# What this app is and what it needs (NexPatch/infra plan 023). The image's
+# labels are generated from this file at build time (README.md, "Image").
+#
+# name:   the app's address is https://<name>.apps.nexpatch.ai and its
+#         repository NexPatch/app-<name>. Lowercase letters, digits and "-",
+#         2 to 30 characters, starting with a letter.
+# port:   the port the app listens on inside the container (1024 or higher).
+# health: a path that answers 200 when the app is ready.
+# needs:  any of "database", "volume", "model". Each one must also be granted
+#         by a person in the installation's site.toml, else the deploy is
+#         refused.
+name = "template"
+port = 8000
+health = "/healthz"
+needs = []
