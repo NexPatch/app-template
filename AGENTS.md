@@ -1,10 +1,10 @@
 # Agents
 
-You are building a **NexPatch hosted app** from this template: a small web
-app at `https://<name>.apps.nexpatch.ai` that people open in the browser after
-signing in. Read this file to the end before you write code. What the
-template is: [README.md](README.md). Why it works this way: NexPatch/infra
-plan 023 (D155–D164).
+You are building a **NexPatch hosted app**: a small web app at
+`https://<name>.apps.nexpatch.ai` that people open in the browser after
+signing in. Read this file to the end before you write code. What the app is:
+[README.md](README.md). Why it works this way: NexPatch/infra plan 023
+(D155–D164) and plan 030 (the app contract and the kit, D203–D206).
 
 ## The stack is fixed
 
@@ -12,6 +12,7 @@ Python 3.12 with exactly the packages in `pyproject.toml` and `uv.lock`:
 
 | Package | For |
 |---|---|
+| nexpatch-app (the kit, NexPatch/app-kit) | the contract check, the platform's helpers, the design, test fixtures |
 | FastAPI, uvicorn | routes and the server |
 | Jinja2 | HTML pages, rendered on the server (`app/templates/`) |
 | psycopg 3 | Postgres (`needs = ["database"]`) |
@@ -24,20 +25,31 @@ packages. The Python standard library is fine. Some things that follow:
 
 - Forms: use `await platform.read_form(request)`. FastAPI's `Form(...)` needs
   python-multipart, which is not in the stack.
-- No CDN, no web fonts, no JavaScript framework. Plain HTML and CSS
-  (`app/static/style.css` has a small look to build on), and a little vanilla
-  JavaScript in `app/static/` where it really helps. The page's
+- No CDN, no web fonts, no JavaScript framework. Plain HTML and CSS: every
+  page extends the kit's `nexpatch/base.html`, which brings the NexPatch look
+  (`/_kit/tokens.css`, `shell.css`, `app.css`: headings, `.card`, `.muted`,
+  `.error`, `.small`, forms, buttons, `ul.list`, tables). Put only what the
+  app adds in `app/static/style.css`, with the brand's tokens
+  (`var(--np-accent)`, `var(--np-card)`, ...), and a little vanilla JavaScript
+  in `app/static/` where it really helps. The page's
   Content-Security-Policy allows only the app's own files: inline `<script>`
   and `style="..."` attributes do not work. Put them in `app/static/`.
-- Async tests: `@pytest.mark.anyio` (see `tests/test_platform.py`).
+- Async tests: `@pytest.mark.anyio` (the kit sets `anyio_backend`).
 
 ## Start
 
-1. **Name the app** in `app.toml`: `name = "offers"`. Lowercase letters,
-   digits and `-`, 2 to 30 characters, starting with a letter; not `www`,
-   `api`, `mcp`, `oauth2`, `admin`, `apps` or `bridge`. The app will be at
-   `offers.apps.nexpatch.ai` and its repository `NexPatch/app-offers`. The name
-   must be the one you pass to `propose_app`.
+1. **Describe the app** in `app.toml` (contract v1):
+   - `name = "offers"`: lowercase letters, digits and `-`, 2 to 30
+     characters, starting with a letter; not `www`, `api`, `mcp`, `oauth2`,
+     `admin`, `apps`, `bridge` or `preview`. The app will be at
+     `offers.apps.nexpatch.ai` and its repository `NexPatch/app-offers`. The
+     name must be the one you pass to `propose_app`.
+   - `id`: a new app needs **its own id**. If `id` is app-template's
+     (`app_284zmvtnxm`), replace it with the output of `uv run nexpatch-app id`.
+     Never change the id of an app that has one.
+   - `owner`: the Keycloak username of the **person who asked** for the app
+     (a person, not a group). They are accountable for it.
+   - `title` and `description`: one line each, for people (home tile, page title).
 2. **Say what it needs** in `app.toml`, and only that:
 
    | `needs` | The app gets | Read it with |
@@ -51,12 +63,13 @@ packages. The Python standard library is fine. Some things that follow:
    signed-in staff only, no public paths and no model. If the app needs the
    model or a public page, say so in the summary of your proposal; a person
    decides.
-3. Leave `port` and `health` as they are.
+3. Leave `contract`, `kind`, `design`, `port` and `health` as they are.
 
 ## What the platform gives the app
 
-Use the helpers in `app/platform.py`; don't read headers, files or variables
-yourself.
+Use the kit's helpers (`from nexpatch_app import platform`); don't read
+headers, files or variables yourself. `platform.setup(app)` in `app/main.py`
+already gives the app `/healthz`, `/.well-known/nexpatch-app` and `/_kit/`.
 
 - **Who is signed in:** `platform.current_user(request)` returns a `User`
   (`name`, `email`, `groups`) or `None`. It comes from the headers
@@ -72,7 +85,7 @@ yourself.
   `conn.execute("SELECT * FROM notes WHERE id = %s", (note_id,))`, never an
   f-string.
 - **Tables:** add `migrations/0001_<what>.sql`, `0002_...` and so on. They run
-  in order when the app starts and each runs once (`app/db.py`). Never change
+  in order when the app starts and each runs once (the kit's `nexpatch_app.db`). Never change
   a migration that was released: add a new one.
 - **The model:** `await platform.llm_chat([{"role": "user", "content": "..."}])`
   returns the answer as text, or raises `platform.ModelError`; show a short
@@ -93,18 +106,18 @@ yourself.
   `platform.read_form`, which refuses posts from other sites. After a
   successful post, redirect (303) to a page.
 - **Write tests** for every route and every rule you add (`tests/`). Use the
-  `client` and `signed_in` fixtures in `tests/conftest.py`; fake the model
-  with `httpx.MockTransport` as `tests/test_platform.py` does; database tests
-  take the `database_url` fixture (they are skipped where no test database
+  `client` fixture in `tests/conftest.py` and the kit's `signed_in`; fake the
+  model with `httpx.MockTransport` and the kit's `model_env` fixture (pass
+  `transport=` to `platform.llm_chat`); database tests take the kit's
+  `database_url` fixture (they are skipped where no test database
   exists, as in your sandbox, so keep the logic you can test without one in
   plain functions).
 - **Keep it small.** A few routes, a few templates, one stylesheet. A person
   reviews every line; a small app is reviewed and merged sooner.
-- **Don't change** the Dockerfile, `.github/`, `.githooks/`,
-  `app/appconfig.py`, `app/platform.py`, `app/db.py` or `pyproject.toml`
-  unless the person asked you to. Change `app.toml`, `app/main.py`,
-  `app/templates/`, `app/static/`, `migrations/`, `tests/` and the README's
-  first lines (what this app is).
+- **Don't change** the Dockerfile, `.github/`, `.githooks/` or
+  `pyproject.toml` unless the person asked you to, and never the kit's files.
+  Change `app.toml`, `app/main.py`, `app/templates/`, `app/static/`,
+  `migrations/`, `tests/` and the README's first lines (what this app is).
 
 Before you hand it in, all of these pass:
 
@@ -112,7 +125,7 @@ Before you hand it in, all of these pass:
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
-python3 -m app.appconfig
+uv run nexpatch-app check
 ```
 
 ## Hand it in
@@ -135,7 +148,7 @@ stays, a file you stage replaces it. Then call the
 tool **`propose_app(app, stage_id, title, summary)`**: `app` is the name in
 `app.toml`, `title` a Conventional Commit (`feat: track our offers`),
 `summary` what the app does, for whom, which needs it asks for and why. The
-bridge creates `NexPatch/app-<name>` from this template if it does not exist
+bridge creates `NexPatch/app-<name>` from NexPatch/app-template if it does not exist
 and opens a pull request into `main`; give the person its address.
 
 What happens next is up to people:

@@ -6,15 +6,16 @@ label; without it, on the port in app.toml.
 
 import logging
 import os
+from pathlib import Path
 
 import uvicorn
-
-from app import appconfig
+from nexpatch_app import config as appconfig
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    port = int(os.environ.get("PORT") or appconfig.load().port)
+    app_toml = Path(__file__).resolve().parent.parent / "app.toml"
+    port = int(os.environ.get("PORT") or appconfig.load(app_toml).port)
     uvicorn.run(
         "app.main:app",
         host="0.0.0.0",  # noqa: S104 - the container's own network only
