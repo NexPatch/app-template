@@ -3,12 +3,12 @@
 # The app's image. apphost (NexPatch/infra plan 023) runs it as uid 10001
 # with a read-only root file system, a tmpfs at /tmp and, if granted, /data.
 #
-# The labels apphost reads (ai.nexpatch.app.*) come from app.toml: the build
-# arguments APP_NAME, APP_PORT, APP_HEALTH and APP_NEEDS are app.toml's values,
-# and the build fails if they differ from it. CI fills them
-# (.github/workflows/image.yml); by hand:
+# The labels apphost reads (ai.nexpatch.app.*, NexPatch app contract v1) come
+# from app.toml: the build arguments APP_* are app.toml's values, and the build
+# fails if they differ from it. CI fills them (NexPatch/app-kit's app.yml); by
+# hand:
 #
-#   docker build $(python3 -m app.appconfig --docker-args) -t app:local .
+#   docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 #
 # Change app.toml, never this file, to rename the app or change what it needs.
 
@@ -31,14 +31,14 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY app.toml ./
 COPY app ./app
 COPY migrations ./migrations
-ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS
-# Build arguments are in RUN's environment: the check compares them to app.toml.
-RUN python -m app.appconfig --check \
- && python -m compileall -q app
+ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS APP_CONTRACT APP_ID APP_OWNER APP_KIND APP_DESIGN
+# Build arguments are in RUN's environment: the kit compares them to app.toml.
+RUN /opt/venv/bin/python -m nexpatch_app.config --check \
+ && /opt/venv/bin/python -m compileall -q app
 
 # --- the image ---------------------------------------------------------------
 FROM base
-ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS
+ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS APP_CONTRACT APP_ID APP_OWNER APP_KIND APP_DESIGN
 ARG VERSION=0.0.0
 ARG REVISION=unknown
 ARG SOURCE=
@@ -56,12 +56,19 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     HOME=/tmp \
     PORT=$APP_PORT \
-    APP_HEALTH=$APP_HEALTH
+    APP_HEALTH=$APP_HEALTH \
+    APP_VERSION=$VERSION \
+    APP_REVISION=$REVISION
 
 LABEL ai.nexpatch.app.name="$APP_NAME" \
       ai.nexpatch.app.port="$APP_PORT" \
       ai.nexpatch.app.health="$APP_HEALTH" \
       ai.nexpatch.app.needs="$APP_NEEDS" \
+      ai.nexpatch.app.contract="$APP_CONTRACT" \
+      ai.nexpatch.app.id="$APP_ID" \
+      ai.nexpatch.app.owner="$APP_OWNER" \
+      ai.nexpatch.app.kind="$APP_KIND" \
+      ai.nexpatch.app.design="$APP_DESIGN" \
       org.opencontainers.image.title="$APP_NAME" \
       org.opencontainers.image.source="$SOURCE" \
       org.opencontainers.image.version="$VERSION" \

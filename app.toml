@@ -1,15 +1,20 @@
-# What this app is and what it needs (NexPatch/infra plan 023). The image's
-# labels are generated from this file at build time (README.md, "Image").
-#
-# name:   the app's address is https://<name>.apps.nexpatch.ai and its
-#         repository NexPatch/app-<name>. Lowercase letters, digits and "-",
-#         2 to 30 characters, starting with a letter.
-# port:   the port the app listens on inside the container (1024 or higher).
-# health: a path that answers 200 when the app is ready.
-# needs:  any of "database", "volume", "model". Each one must also be granted
-#         by a person in the installation's site.toml, else the deploy is
-#         refused.
+# What this app is (NexPatch app contract v1, NexPatch/app-kit). Checked by
+# `nexpatch-app check`; a container image's labels come from this file.
+# What a person grants (who may open it, public paths, needs, limits) is in
+# the installation's site.toml [[apps.app]], not here.
+contract = 1
+# Set once, never changed (also when the app is renamed).
+id = "app_284zmvtnxm"
+# The address <name>.apps.nexpatch.ai and the repository NexPatch/app-<name>.
 name = "template"
+kind = "container"
+# The accountable person's Keycloak username (a person, not a group).
+owner = "fabian"
+title = "App template"
+description = "The template every NexPatch hosted app starts from"
+design = "nexpatch/1"
+# Inside the container: the port (1024 or higher) and a path that answers 200.
 port = 8000
 health = "/healthz"
+# Any of "database", "volume", "model"; a person grants each in site.toml.
 needs = []

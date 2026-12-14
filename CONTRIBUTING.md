@@ -11,20 +11,20 @@ bridge opens for an agent do too. release-please releases from `main`.
 
 ```bash
 git config core.hooksPath .githooks   # refuses pushes to main and develop
-uv sync                               # Python 3.12, the app's packages and the dev tools
+uv sync                               # Python 3.12, the kit, the app's packages and the dev tools
 ```
 
 ## Checks
 
-What CI runs (`.github/workflows/checks.yml`):
+What CI runs (the kit's `app.yml`, job `checks`):
 
 ```bash
+uv run nexpatch-app check                         # app.toml follows the contract
 uv run ruff check .
 uv run ruff format --check .
 shellcheck .githooks/pre-push
-python3 -m app.appconfig                          # app.toml follows the rules
 uv run pytest                                     # database tests skipped without TEST_DATABASE_URL
-docker build $(python3 -m app.appconfig --docker-args) -t app:local .
+docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 ```
 
 The database tests run against a throwaway Postgres:
@@ -34,6 +34,13 @@ docker run -d --rm --name app-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1
 TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres uv run pytest
 docker rm -f app-pg
 ```
+
+## A newer kit
+
+The kit is pinned in `pyproject.toml` (the wheel of a release) and `uv.lock`.
+To move to a newer release, change the version in the URL in `pyproject.toml`,
+then `uv lock`, and open a pull request. The CI workflow follows `app.yml@v1`
+by itself.
 
 ## What a review looks at here
 
@@ -46,6 +53,7 @@ reads every change before merging, agent-written or not. In particular:
 - SQL only with parameters (`%s`), never with values pasted into the string;
 - no `|safe` on anything a person typed;
 - nobody's identity from anything but `platform.current_user`;
-- `app.toml`'s `needs` asks only for what the app uses; a need is granted in
-  `site.toml`, in a reviewed pull request of its own;
+- `app.toml`: `id` and `owner` unchanged unless that is the point;
+  `needs` asks only for what the app uses; a need is granted in `site.toml`,
+  in a reviewed pull request of its own;
 - tests for what changed.

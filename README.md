@@ -1,52 +1,31 @@
 # app-template
 
-The template every NexPatch **hosted app** starts from: a small web app at
-`https://<name>.apps.nexpatch.ai`, behind the Keycloak sign-in, without
-internet, with its own Postgres database and the company model if it needs
-them. apphost runs it; why and how is
-[NexPatch/infra plan 023](https://github.com/NexPatch/infra/blob/develop/planning/023-hosted-apps.md)
-(D155–D164).
+**App template**: The template every NexPatch hosted app starts from
 
-The stack is fixed: Python 3.12, FastAPI, uvicorn, Jinja2 pages with a little
-vanilla JavaScript, psycopg 3 for Postgres, httpx for the model, pytest. It is
-the same stack an AgenticOS agent has in its sandbox, where nothing else can
-be installed. [AGENTS.md](AGENTS.md) is what an agent reads before building
-an app from here.
+A NexPatch **hosted app** at `https://template.apps.nexpatch.ai`, behind the
+Keycloak sign-in, without internet. apphost runs it
+([NexPatch/infra plan 023](https://github.com/NexPatch/infra/blob/develop/planning/023-hosted-apps.md));
+it follows the app contract v1 and uses the kit
+[NexPatch/app-kit](https://github.com/NexPatch/app-kit) (plan 030).
+[AGENTS.md](AGENTS.md) is what a coding agent reads before changing it.
 
-## Start an app from it
-
-- **An agent** (D164) works on a copy in its sandbox and hands the folder to
-  the app bridge (`propose_app`), which creates `NexPatch/app-<name>` from
-  this template and opens a pull request into `main` (AGENTS.md, "Hand it in").
-- **A person** clicks "Use this template" on GitHub (owner NexPatch, name
-  `app-<name>`, private), or:
-
-  ```bash
-  gh repo create NexPatch/app-<name> --private --template NexPatch/app-template --clone
-  ```
-
-  Then set `name` (and `needs`) in [app.toml](app.toml), replace the home
-  page, and open a pull request into `main`.
-
-**`main` is the integration branch** of every app repository: work branches
-start from it, pull requests (the bridge's too) go into it, and release-please
-releases from it. (This template repository has a `develop` next to it
-because every NexPatch repository does; repositories made from it have only
-`main`.)
+| | |
+|---|---|
+| Id | `app_284zmvtnxm` |
+| Owner | `fabian` |
+| Kind | container |
 
 ## app.toml
 
-```toml
-name = "template"    # the address <name>.apps.nexpatch.ai and the repository app-<name>
-port = 8000          # inside the container, 1024 or higher
-health = "/healthz"  # answers 200 when ready
-needs = []           # any of "database", "volume", "model"
-```
-
-Each need must also be granted by a person in the installation's `site.toml`
+What the app **declares**: its id, name, owner, title, description, design,
+port, health path and needs ([app.toml](app.toml); the contract is the kit's
+`contract/app.schema.json`). What a person **grants** (who may open it, public
+paths, the needs, limits) is in the installation's `site.toml`
 (`[[apps.app]]` in NexPatch/site-nexpatch), else apphost refuses the deploy.
-Who may open the app (`group`) and which paths are public (`public`, e.g.
-`["/i/"]`) are set there too, not here.
+
+```bash
+uv run nexpatch-app check     # app.toml and the files the contract asks for
+```
 
 ## Run it locally
 
@@ -59,8 +38,7 @@ uv run uvicorn app.main:app --reload       # http://127.0.0.1:8000
 Locally nobody is signed in: the gate's headers are missing. To see a page as
 a signed-in person: `curl -H 'X-Auth-Request-Email: you@nexpatch.ai' http://127.0.0.1:8000/`.
 An app with `needs` starts only with their variables set
-([.env.example](.env.example)): for a database, a file holding the address of
-a local Postgres in `DATABASE_URL_FILE`.
+([.env.example](.env.example)).
 
 ## Test
 
@@ -72,52 +50,45 @@ uv run pytest
 The database tests run only with `TEST_DATABASE_URL` (a throwaway Postgres,
 [CONTRIBUTING.md](CONTRIBUTING.md)); the model tests use a fake model.
 
-## Image
+## CI and the image
 
-`.github/workflows/image.yml` builds `ghcr.io/nexpatch/<repository name>` on
-our build runner: `:sha-<short commit>` on every push to `main`, and
-`:<version>` (no `v`) when release-please makes a release. Never `latest`. The
-name comes from the repository, so a copy of the template needs no change.
+One workflow, [.github/workflows/app.yml](.github/workflows/app.yml), calls
+the kit's `app.yml@v1`:
 
-**The labels apphost reads come from app.toml.** `python3 -m app.appconfig`
-checks app.toml against the apps contract and prints its values; the workflow
-passes them to the build as `APP_NAME`, `APP_PORT`, `APP_HEALTH`,
-`APP_NEEDS`, and the Dockerfile turns them into the labels
-`ai.nexpatch.app.name`, `.port`, `.health`, `.needs`. A build step compares
-the arguments with app.toml again and fails on any difference, so a hand-made
-build cannot carry other labels either:
+| When | Check | What |
+|---|---|---|
+| pull request, push to main | `app / checks` | `nexpatch-app check`, ruff, shellcheck, pytest with a throwaway Postgres, the PR title, an image build without push |
+| push to main | `app / image` | pushes `ghcr.io/nexpatch/app-template:sha-<full commit>` (never overwritten, never `latest`) and posts the check run `image` with the digest |
+| release | `app / image` | adds `:<version>` on the same digest ([release-please.yml](.github/workflows/release-please.yml)) |
+
+The image's labels `ai.nexpatch.app.*` come from app.toml
+(`uv run nexpatch-app labels`); the Dockerfile refuses build arguments that
+differ from it:
 
 ```bash
-docker build $(python3 -m app.appconfig --docker-args) -t app:local .
+docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 ```
-
-The image runs as uid 10001 with a read-only root (it writes only to `/tmp`
-and `DATA_DIR`), listens on `$PORT`, and has a `HEALTHCHECK` on the health
-path. Base images are pinned by digest; Renovate keeps them current.
 
 ## Deploy
 
 1. A person reviews and merges the pull request into `main`; CI pushes
-   `:sha-<short>`. Merging release-please's pull request pushes `:<version>`.
+   `:sha-<commit>` and records its digest in the check run `image`.
 2. A new app is added once to the installation's `site.toml`
    (`[[apps.app]]`, in a reviewed pull request): group `staff`, no public
    paths, only the needs it was granted. **An app's first deploy is staff only.**
-3. A person asks the ops agent to deploy: `deploy_app("<name>", "0.1.0")`. Every
-   deploy and rollback (`rollback_app`) needs a person's approval in the chat.
-   The result is posted to `#bot-ci`.
+3. A person asks the ops agent to deploy; every deploy and rollback needs
+   their approval in the chat.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `app.toml` | name, port, health path, needs |
-| `app/main.py` | routes and start-up |
-| `app/platform.py` | what the platform gives: signed-in person, database, volume, model, forms |
-| `app/db.py` | migrations: `migrations/NNNN_what.sql`, applied in order at start |
-| `app/appconfig.py` | reads and checks app.toml; prints the image's labels |
-| `app/templates/`, `app/static/` | the pages, the CSS (and JavaScript), all served by the app |
-| `migrations/` | the SQL migrations (none in the template) |
-| `tests/` | pytest |
+| `app.toml` | the contract: id, name, owner, title, port, health, needs |
+| `app/main.py` | routes and start-up; `platform.setup(app)` adds `/healthz`, `/.well-known/nexpatch-app`, `/_kit/` |
+| `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` |
+| `app/static/` | the app's own CSS and JavaScript, after the kit's |
+| `migrations/` | the SQL migrations, `NNNN_what.sql` |
+| `tests/` | pytest, with the kit's fixtures |
 | `Dockerfile` | the image; labels from app.toml |
-| `.github/workflows/` | checks, Conventional Commit titles, release-please, image |
-| `.githooks/pre-push` | refuses pushes to `main` and `develop` |
+| `.github/workflows/` | `app.yml` (the kit's CI) and `release-please.yml` |
+| `.githooks/pre-push` | refuses pushes to `main` and `develop`, and a broken contract |

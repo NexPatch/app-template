@@ -1,5 +1,6 @@
 #!/bin/sh
-# Refuses a push to main or develop. Nothing reaches those branches except
+# Refuses a push to main or develop, and a push that breaks the app contract
+# (when the kit is installed in .venv). Nothing reaches those branches except
 # through a merged pull request; GitHub Free has no branch protection for
 # private repositories, so this hook is the only safety net. It runs on your
 # machine, not on GitHub: merges done on GitHub (and the pull requests the
@@ -26,5 +27,13 @@ while read -r _ _ remote_ref _; do
       ;;
   esac
 done
+
+# The contract check CI runs (NexPatch/app-kit), with the kit in .venv (uv sync).
+if [ -x .venv/bin/nexpatch-app ]; then
+  if ! .venv/bin/nexpatch-app check >/dev/null; then
+    echo "pre-push: app.toml breaks the app contract; run: uv run nexpatch-app check" >&2
+    exit 1
+  fi
+fi
 
 exit 0
