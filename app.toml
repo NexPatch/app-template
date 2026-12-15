@@ -16,5 +16,5 @@ design = "nexpatch/1"
 # Inside the container: the port (1024 or higher) and a path that answers 200.
 port = 8000
 health = "/healthz"
-# Any of "database", "volume", "model"; a person grants each in site.toml.
+# Any of "database", "volume", "model", "agents"; a person grants each in site.toml.
 needs = []
