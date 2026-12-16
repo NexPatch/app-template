@@ -57,7 +57,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "nexpatch-app", extras = ["web"], url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl" },
+    { name = "nexpatch-app", extras = ["web"], url = "https://github.com/NexPatch/app-kit/releases/download/v1.7.0/nexpatch_app-1.7.0-py3-none-any.whl" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
@@ -205,10 +205,10 @@ wheels = [
 
 [[package]]
 name = "nexpatch-app"
-version = "1.5.1"
-source = { url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl" }
+version = "1.7.0"
+source = { url = "https://github.com/NexPatch/app-kit/releases/download/v1.7.0/nexpatch_app-1.7.0-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl", hash = "sha256:96950a7fbe7ba5387c61a2342f10a135cf60aacb14e776d22389d2f2d84c4a5e" },
+    { url = "https://github.com/NexPatch/app-kit/releases/download/v1.7.0/nexpatch_app-1.7.0-py3-none-any.whl", hash = "sha256:bb689d7b540598c2a123813fd4386a27c543d54fcda0b742ea276ea5e29f6e92" },
 ]
 
 [package.optional-dependencies]
@@ -221,12 +221,13 @@ web = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", marker = "extra == 'crypto'", specifier = ">=46.0.0" },
     { name = "fastapi", marker = "extra == 'web'", specifier = ">=0.168.0" },
     { name = "httpx", marker = "extra == 'web'", specifier = ">=0.29.0" },
     { name = "jinja2", marker = "extra == 'web'", specifier = ">=3.1.6" },
     { name = "prometheus-client", marker = "extra == 'web'", specifier = ">=0.27.0" },
 ]
-provides-extras = ["web"]
+provides-extras = ["crypto", "web"]
 
 [[package]]
 name = "opentelemetry-api"
