@@ -96,3 +96,12 @@ request is the release. The release job then uploads
 `/opt/nexpatch/app-template` for Ada's offline sandbox.
 
 How to change the templates: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## New app repositories and NexPatch/app-ci
+
+The app bridge (apphost) creates each new `NexPatch/app-<name>` repository
+from [NexPatch/app-ci](https://github.com/NexPatch/app-ci), a GitHub template
+that holds only a copy of `base/dot-github/` and `base/dot-githooks/` (the
+agent that builds an app may not stage CI files itself). A change to either
+folder here must be copied to app-ci in the same change: CI's lint job fails
+while the two differ.

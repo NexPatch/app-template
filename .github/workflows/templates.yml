@@ -44,6 +44,15 @@ jobs:
           fi
       - name: The kit pinned in base/ is the kit CI uses
         run: grep -qF "$KIT_WHEEL" base/pyproject.toml
+      # The app bridge creates new app repositories from NexPatch/app-ci
+      # (plan 036), which holds a copy of base/'s CI files: keep it in step.
+      - name: NexPatch/app-ci holds base's CI files
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 https://github.com/NexPatch/app-ci.git "$RUNNER_TEMP/app-ci"
+          diff -r base/dot-github "$RUNNER_TEMP/app-ci/.github"
+          diff -r base/dot-githooks "$RUNNER_TEMP/app-ci/.githooks"
+          test -x "$RUNNER_TEMP/app-ci/.githooks/pre-push"
 
   variant:
     name: ${{ matrix.name }}
