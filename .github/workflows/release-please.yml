@@ -1,9 +1,8 @@
 # release-please collects the Conventional Commits on main in a release pull
 # request; merging it is the release (tag v<semver>, changelog, GitHub
-# release). The kit's app.yml then adds the version as a tag on the image of
-# that commit (:<version>, the same digest as :sha-<commit>). It stays a file
-# of its own because it needs write access the app's one entry point (app.yml)
-# must not have.
+# release, the version in template.toml). Then `assets` uploads what
+# `nexpatch-app new` downloads: app-template-<version>.tar.gz and its .sha256.
+# GitHub's runners only: this repository is public.
 name: release-please
 
 on:
@@ -16,7 +15,7 @@ permissions:
 
 jobs:
   release-please:
-    runs-on: [self-hosted, build]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
@@ -31,14 +30,56 @@ jobs:
           manifest-file: .release-please-manifest.json
           target-branch: main
 
-  # Not "image": that name belongs to the check run with the digest (D208).
-  release-image:
+  assets:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
-    uses: NexPatch/app-kit/.github/workflows/app.yml@v1
+    runs-on: ubuntu-24.04
     permissions:
-      contents: read
-      packages: write
-      checks: write
-    with:
-      release: ${{ needs.release-please.outputs.tag_name }}
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl
+      KIT_SHA256: 945cadb22eb90b13e4206d36848f26f2654896513d56d95a649f904a49bebe37
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.12"
+
+      - name: The tarball (top folder app-template-<version>/)
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          name="app-template-$version"
+          out="$RUNNER_TEMP/out"; mkdir -p "$out/$name"
+          cp -R template.toml base templates overlays "$out/$name/"
+          # release-please sets it in the release commit; make sure the tarball says so.
+          sed -i -E "s/^version = \".*\"$/version = \"$version\"/" "$out/$name/template.toml"
+          grep -qx "version = \"$version\"" "$out/$name/template.toml"
+          find "$out/$name" \( -name __pycache__ -o -name .DS_Store -o -name node_modules \) -prune -exec rm -rf {} +
+          # The same bytes for the same commit: sorted, no owners, the commit's time, gzip -n.
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
+            -C "$out" -cf - "$name" | gzip -9n > "$out/$name.tar.gz"
+          (cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256" && cat "$name.tar.gz.sha256")
+          echo "ASSET=$out/$name.tar.gz" >> "$GITHUB_ENV"
+
+      - name: The kit builds every template from the tarball
+        run: |
+          set -euo pipefail
+          wheel="$RUNNER_TEMP/${KIT_WHEEL##*/}"
+          curl -fsSL -o "$wheel" "$KIT_WHEEL"
+          echo "$KIT_SHA256  $wheel" | sha256sum -c -
+          uv tool install "$wheel"
+          cd "$RUNNER_TEMP"
+          nexpatch-app new page-demo --owner ci --template page --source "$ASSET"
+          nexpatch-app new web-demo --owner ci --template web --frontend --source "$ASSET"
+          nexpatch-app new jobs-demo --owner ci --template jobs --source "$ASSET"
+          nexpatch-app new brief-demo --owner ci --briefing --source "$ASSET"
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber --repo "$GITHUB_REPOSITORY"

@@ -1,0 +1,195 @@
+# Every template and overlay, generated and checked on each change
+# (infra plan 036): nexpatch-app new from this checkout, the contract check
+# and, for container apps, the locked install, lint, tests with a throwaway
+# Postgres, the image, the image running as apphost runs it (read-only,
+# uid 10001) and `nexpatch-app check --live` against it.
+# GitHub's runners only: this repository is public, and public repositories
+# never run on our self-hosted runners.
+name: templates
+
+on:
+  pull_request: {}
+  push:
+    branches: [develop, main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: templates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The kit whose CLI builds the apps: the version base/pyproject.toml pins.
+  KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl
+  KIT_SHA256: 945cadb22eb90b13e4206d36848f26f2654896513d56d95a649f904a49bebe37
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Shell scripts
+        run: shellcheck .githooks/pre-push base/dot-githooks/pre-push
+      - name: No placeholders in the lock files and pyproject.toml
+        run: |
+          set -euo pipefail
+          files="base/pyproject.toml base/uv.lock overlays/frontend/frontend/package.json overlays/frontend/frontend/package-lock.json"
+          if grep -n '@@' $files; then
+            echo "::error::a placeholder in a lock or pyproject: the lock would not match the app"
+            exit 1
+          fi
+      - name: The kit pinned in base/ is the kit CI uses
+        run: grep -qF "$KIT_WHEEL" base/pyproject.toml
+
+  variant:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: page, args: --template page }
+          - { name: web, args: --template web, container: true }
+          - { name: jobs, args: --template jobs, container: true, jobs: true }
+          - { name: web-frontend, args: --template web --frontend, container: true, frontend: true }
+          - { name: jobs-frontend, args: --template jobs --frontend, container: true, jobs: true, frontend: true }
+          - { name: web-briefing, args: --template web --briefing, container: true }
+    services:
+      postgres:
+        # postgres:17-alpine, by digest. Only for the tests and the running image.
+        image: docker.io/library/postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.12"
+
+      - name: The kit (its release wheel, checked)
+        run: |
+          set -euo pipefail
+          echo "APP=$RUNNER_TEMP/app" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/kit"
+          wheel="$RUNNER_TEMP/kit/${KIT_WHEEL##*/}"
+          curl -fsSL -o "$wheel" "$KIT_WHEEL"
+          echo "$KIT_SHA256  $wheel" | sha256sum -c -
+          uv tool install "$wheel"
+
+      - name: Generate (nexpatch-app new ${{ matrix.args }})
+        run: nexpatch-app new demo --owner ci ${{ matrix.args }} --source . --into "$APP"
+
+      - name: Check the page
+        if: ${{ !matrix.container }}
+        run: |
+          nexpatch-app check "$APP"
+          nexpatch-app bundle "$APP" -o "$RUNNER_TEMP/page.html"
+
+      - name: Install from the lock (fails if base/uv.lock is stale)
+        if: matrix.container
+        working-directory: ${{ env.APP }}
+        run: uv sync --locked
+
+      - name: Contract and lint
+        if: matrix.container
+        working-directory: ${{ env.APP }}
+        run: |
+          uv run --no-sync nexpatch-app check
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check .
+          shellcheck .githooks/pre-push
+
+      - name: Tests
+        if: matrix.container
+        working-directory: ${{ env.APP }}
+        run: uv run --no-sync pytest -rs
+
+      - name: Image
+        if: matrix.container
+        working-directory: ${{ env.APP }}
+        run: |
+          docker build $(uv run --no-sync nexpatch-app labels --docker-args) \
+            --build-arg VERSION=0.0.0-ci --build-arg REVISION="$GITHUB_SHA" -t app:ci .
+          docker image inspect app:ci --format '{{ json .Config.Labels }}'
+
+      - name: Run the image as apphost does
+        if: matrix.container
+        working-directory: ${{ env.APP }}
+        env:
+          JOBS: ${{ matrix.jobs && 'yes' || '' }}
+        run: |
+          set -euo pipefail
+          uv run --no-sync python -c "import psycopg; psycopg.connect('$TEST_DATABASE_URL', autocommit=True).execute('CREATE DATABASE app_ci')"
+          secrets="$RUNNER_TEMP/secrets"; mkdir -p "$secrets"
+          printf 'postgresql://postgres@127.0.0.1:5432/app_ci' > "$secrets/database_url"
+          chmod 755 "$secrets"; chmod 644 "$secrets/database_url"
+          volume=()
+          if [ -n "$JOBS" ]; then
+            mkdir -p "$RUNNER_TEMP/data" && sudo chown 10001:10001 "$RUNNER_TEMP/data"
+            volume=(-e DATA_DIR=/data -v "$RUNNER_TEMP/data:/data")
+          fi
+          docker run -d --name app --network host --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e DATABASE_URL_FILE=/run/apphost/database_url -v "$secrets:/run/apphost:ro" \
+            "${volume[@]}" app:ci
+          for _ in $(seq 60); do
+            curl -fsS http://127.0.0.1:8000/_app/health/ready && exit 0
+            sleep 1
+          done
+          echo "::error::the app did not become ready"
+          exit 1
+
+      - name: Contract v2 endpoints (check --live)
+        if: matrix.container
+        run: nexpatch-app check --live http://127.0.0.1:8000
+
+      - name: The front end is served
+        if: matrix.frontend
+        run: |
+          set -euo pipefail
+          page=$(curl -fsS http://127.0.0.1:8000/ui/)
+          grep -q 'id="root"' <<<"$page"
+          script=$(grep -o '/ui/assets/[^"]*\.js' <<<"$page" | head -1)
+          curl -fsS -o /dev/null "http://127.0.0.1:8000$script"
+
+      - name: A job runs and its file downloads
+        if: matrix.jobs
+        run: |
+          set -euo pipefail
+          who=(-H 'X-Auth-Request-User: ci' -H 'X-Auth-Request-Email: ci@nexpatch.ai')
+          location=$(curl -fsS -o /dev/null -w '%{redirect_url}' "${who[@]}" \
+            --data-urlencode 'text=hello from ci' http://127.0.0.1:8000/jobs)
+          echo "job: $location"
+          for _ in $(seq 30); do
+            page=$(curl -fsS "$location")
+            grep -q 'example: done' <<<"$page" && break
+            sleep 1
+          done
+          test "$(curl -fsS "${who[@]}" "$location/files/result.txt")" = "HELLO FROM CI"
+          metrics=$(curl -fsS http://127.0.0.1:8000/_app/metrics)
+          grep 'app_job_duration_seconds_count{kind="example",result="done"}' <<<"$metrics"
+
+      - name: The app's log
+        if: always() && matrix.container
+        run: docker logs app 2>&1 | tail -n 100 || true
+
+  # One check to require: every variant passed.
+  ok:
+    needs: [lint, variant]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All templates
+        run: test "${{ needs.lint.result }}" = success && test "${{ needs.variant.result }}" = success
