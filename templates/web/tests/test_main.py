@@ -40,7 +40,7 @@ def test_well_known(client):
     about = client.get("/.well-known/nexpatch-app").json()
     assert about["id"] == CONFIG.id
     assert about["owner"] == CONFIG.owner
-    assert about["contract"] == 2
+    assert about["contract"] == 3
     assert about["template"] == "@@TEMPLATE@@"
 
 
@@ -103,3 +103,10 @@ def test_notes_are_saved_and_listed(database_url, signed_in):
         assert response.status_code == 303
         page = client.get("/", headers=signed_in).text
         assert "&lt;b&gt;first&lt;/b&gt;" in page
+
+
+def test_provides_no_tools_by_default(client):
+    """Contract 3: /_app/tools answers, and lists what app.toml's [[provides]] names."""
+    listing = client.get("/_app/tools").json()
+    assert listing["contract"] == 3
+    assert [t["name"] for t in listing["tools"]] == list(CONFIG.tool_names)

@@ -56,6 +56,39 @@ if (HERE / "ui").is_dir():
     app.mount("/ui", StaticFiles(directory=HERE / "ui", html=True), name="ui")
 
 
+# --- tools for other apps (contract 3) -----------------------------------------
+# An exact, typed interface other apps and agents may call through the relay
+# (NexPatch/app-kit contract/CONTRACT.md, "Provided tools"). Disabled: the app
+# provides nothing until both the function and its [[provides]] entry in
+# app.toml are there (`nexpatch-app check --live` and apphost compare them). To
+# offer one: uncomment it (the import goes up to the others), adapt it, and add
+# to app.toml:
+#
+#   [[provides]]
+#   name = "latest_notes"
+#   description = "The newest notes"
+#
+# from pydantic import BaseModel
+#
+#
+# class NotesIn(BaseModel):
+#     limit: int = 20
+#
+#
+# class NotesOut(BaseModel):
+#     notes: list[str]
+#
+#
+# @platform.tool("latest_notes", "The newest notes")
+# def latest_notes(data: NotesIn, call: platform.ToolCall) -> NotesOut:
+#     # call.caller: the calling app or agent:<name>; call.email: for whom
+#     with platform.connect() as conn:
+#         rows = conn.execute(
+#             "SELECT body FROM notes ORDER BY id DESC LIMIT %s", (data.limit,)
+#         ).fetchall()
+#     return NotesOut(notes=[row[0] for row in rows])
+
+
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
     """A page from ``app/templates``; every page knows the app's name, title and the user."""
     context.setdefault("user", platform.current_user(request))
