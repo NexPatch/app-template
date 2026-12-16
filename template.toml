@@ -6,7 +6,7 @@
 # filled in. The CLI writes app.toml itself.
 format = 1
 # Set by release-please at each release (the release tarball carries it).
-version = "0.0.0"
+version = "1.0.0"
 
 # A page: forms, landing and info pages. An AgenticOS page, never apphost (D250).
 [templates.page]
