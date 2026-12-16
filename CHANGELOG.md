@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/NexPatch/app-template/compare/v1.0.0...v1.1.0) (2026-12-16)
+
+
+### Neue Funktionen
+
+* templates on app contract 3 with app-kit 1.5.1 (plan 037) ([#4](https://github.com/NexPatch/app-template/issues/4)) ([1e5fc1e](https://github.com/NexPatch/app-template/commit/1e5fc1e1e3655013fe6a2bd379bbd9f664753246))
+
 ## 1.0.0 (2026-12-16)
 
 
