@@ -4,5 +4,5 @@
 
 ## How it was verified
 
-<!-- uv run ruff check . && uv run pytest; what you tried in the browser (locally, or on
-<app>.apps.nexpatch.ai after the deploy). Built by an agent? Say which one and from which request. -->
+<!-- Which variants you generated with `nexpatch-app new --source .` and checked
+(CONTRIBUTING.md); CI builds all of them. Built by an agent? Say which one. -->
