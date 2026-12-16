@@ -1,0 +1,15 @@
+# Only what the image needs: pyproject.toml, uv.lock, app.toml, week.toml
+# (briefing apps), app/, migrations/ and, with --frontend, frontend/.
+*
+!pyproject.toml
+!uv.lock
+!app.toml
+!week.toml
+!app/
+!migrations/
+!frontend/
+**/__pycache__
+**/*.py[cod]
+**/.env*
+**/node_modules
+app/ui/

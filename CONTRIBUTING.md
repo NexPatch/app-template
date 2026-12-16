@@ -2,58 +2,52 @@
 
 The process (branches, pull requests, commits, releases, secrets) is the one
 every NexPatch repository follows:
-[NexPatch/infra docs/way-of-working](https://github.com/NexPatch/infra/tree/develop/docs/way-of-working),
-with one difference: **here `main` is the integration branch.** Work branches
-start from `main` and pull requests go into `main`; the pull requests the app
-bridge opens for an agent do too. release-please releases from `main`.
-
-## Setup
+[NexPatch/infra docs/way-of-working](https://github.com/NexPatch/infra/tree/develop/docs/way-of-working).
+Work branches start from `develop`; pull requests go into `develop`;
+`develop` is merged into `main` to release, and release-please releases from
+`main`. Pull request titles are Conventional Commits; a change to what apps
+get from `nexpatch-app new` is a `feat` or `fix`.
 
 ```bash
 git config core.hooksPath .githooks   # refuses pushes to main and develop
-uv sync                               # Python 3.12, the kit, the app's packages and the dev tools
 ```
 
-## Checks
+## Try a variant as CI does
 
-What CI runs (the kit's `app.yml`, job `checks`):
+With the released kit and Docker:
 
 ```bash
-uv run nexpatch-app check                         # app.toml follows the contract
-uv run ruff check .
-uv run ruff format --check .
-shellcheck .githooks/pre-push
-uv run pytest                                     # database tests skipped without TEST_DATABASE_URL
+uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl"
+nexpatch-app new demo --owner ci --template jobs --frontend --source . --into /tmp/app-demo
+cd /tmp/app-demo
+uv sync --locked                     # fails if base/uv.lock is stale
+nexpatch-app check
+uv run ruff check . && uv run ruff format --check .
+docker run -d --rm --name app-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres uv run pytest
 docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 ```
 
-The database tests run against a throwaway Postgres:
+The workflow [templates.yml](.github/workflows/templates.yml) then runs the
+image read-only, as apphost does, and `nexpatch-app check --live` against it.
+
+## A newer kit or a new Python package
+
+All container templates share `base/pyproject.toml` and `base/uv.lock`.
+Change the kit's version in the wheel URL (or a package), then lock in a
+copy of `base/` and commit both files:
 
 ```bash
-docker run -d --rm --name app-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5432:5432 postgres:17-alpine
-TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres uv run pytest
-docker rm -f app-pg
+d=$(mktemp -d) && cp base/pyproject.toml "$d" && (cd "$d" && uv lock) && cp "$d/uv.lock" base/
 ```
 
-## A newer kit
-
-The kit is pinned in `pyproject.toml` (the wheel of a release) and `uv.lock`.
-To move to a newer release, change the version in the URL in `pyproject.toml`,
-then `uv lock`, and open a pull request. The CI workflow follows `app.yml@v1`
-by itself.
+The front end's packages are pinned in
+`overlays/frontend/frontend/package-lock.json` (`npm install --package-lock-only`).
 
 ## What a review looks at here
 
-The pull request is the step that lets code into an image (D164): a person
-reads every change before merging, agent-written or not. In particular:
-
-- no new package (`pyproject.toml`, `uv.lock`): an app uses the fixed stack;
-- no outside address in the code or the pages (no CDN, no fonts, no API but
-  the model through `LLM_BASE_URL`);
-- SQL only with parameters (`%s`), never with values pasted into the string;
-- no `|safe` on anything a person typed;
-- nobody's identity from anything but `platform.current_user`;
-- `app.toml`: `id` and `owner` unchanged unless that is the point;
-  `needs` asks only for what the app uses; a need is granted in `site.toml`,
-  in a reviewed pull request of its own;
-- tests for what changed.
+- every variant still builds and passes CI;
+- no placeholder in a lock file or `pyproject.toml`;
+- no new package without a reason a reviewer accepts: apps use a fixed stack;
+- no outside address in the templates (no CDN, no fonts);
+- the docs an app carries (`base/AGENTS.md`, `base/README.md`) still match the code.

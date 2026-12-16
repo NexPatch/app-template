@@ -1,0 +1,23 @@
+{% extends "nexpatch/base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
+{% block content %}
+  {% if user %}
+    <h1>Hello, {{ user.display }}</h1>
+    <form method="post" action="/notes" class="stack card">
+      <label for="body">A note</label>
+      <textarea id="body" name="body" rows="3" maxlength="500" required></textarea>
+      <button type="submit">Save</button>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    </form>
+  {% else %}
+    <h1>Hello</h1>
+    <p>Nobody is signed in: this is a public path, or the app runs on your machine.</p>
+  {% endif %}
+  {% if notes %}
+    <ul class="list">
+      {% for note in notes %}
+        <li>{{ note[0] }} <span class="muted small">{{ note[1] }}, {{ note[2].strftime("%d.%m.%Y %H:%M") }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}
