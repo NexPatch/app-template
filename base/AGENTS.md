@@ -4,9 +4,11 @@ You are building a **NexPatch hosted app**: a small web app at
 `https://<name>.apps.nexpatch.ai` that people open in the browser after
 signing in. Read this file to the end before you write code. What the app is:
 [README.md](README.md). Why it works this way: NexPatch/infra plan 023
-(D155–D164), plan 030 (the app contract and the kit, D203–D206) and plan 036
-(the templates and contract v2, D248–D252). This app was made from the
-template `@@TEMPLATE@@` of NexPatch/app-template.
+(D155–D164), plan 030 (the app contract and the kit, D203–D206), plan 036
+(the templates, D248–D252) and plan 037 (contract v3: owner, tier, tools
+between apps, data rules, D253–D258). The whole contract is the kit's
+`contract/CONTRACT.md`. This app was made from the template `@@TEMPLATE@@`
+of NexPatch/app-template.
 
 ## The stack is fixed
 
@@ -40,7 +42,7 @@ packages. The Python standard library is fine. Some things that follow:
 
 ## Start
 
-1. **Describe the app** in `app.toml` (contract v2):
+1. **Describe the app** in `app.toml` (contract v3):
    - `name = "offers"`: lowercase letters, digits and `-`, 2 to 30
      characters, starting with a letter; not `www`, `api`, `mcp`, `oauth2`,
      `admin`, `apps`, `bridge` or `preview`. The app will be at
@@ -50,6 +52,16 @@ packages. The Python standard library is fine. Some things that follow:
    - `owner`: the Keycloak username of the **person who asked** for the app
      (a person, not a group). They are accountable for it.
    - `title` and `description`: one line each, for people (home tile, page title).
+   - `tier`: leave `"internal"`. Only a person makes an app `"showcase"`
+     (shown to customers).
+   - `review_by`: the day the owner confirms the app is still needed, at most
+     183 days ahead; `nexpatch-app new` set it 180 days out. Leave it.
+   - `[data]`: `personal = true` if the app stores anything about a person
+     (names, addresses, what someone wrote); then also write the two data
+     handlers (below). `owns`: what this app is the source of truth for, in a
+     few words. `reads_from`: shared data it reads instead of copying
+     (`"nexana:customers"`, `"keycloak:people"`, `"drive"`, `"app:<app>"`).
+     Never copy customers, people or documents into the app's own tables.
 2. **Say what it needs** in `app.toml`, and only that:
 
    | `needs` | The app gets | Read it with |
@@ -64,7 +76,7 @@ packages. The Python standard library is fine. Some things that follow:
    signed-in staff only, no public paths and no model. If the app needs the
    model or a public page, say so in the summary of your proposal; a person
    decides.
-3. Leave `contract`, `kind`, `template`, `design` and `port` as they are.
+3. Leave `contract`, `kind`, `template`, `design`, `port` and `tier` as they are.
 
 ## What the platform gives the app
 
@@ -100,6 +112,17 @@ already gives the app `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`
   can do; use the model for plain text work.
 - **Files:** the root file system is read-only. Write only to `/tmp`
   (lost on restart) and, with `volume`, to `platform.data_dir()`.
+- **Tools for other apps** (only if the person asked for one): an exact,
+  repeated exchange with another app goes through a **tool**, not an agent.
+  `@platform.tool("name", "one line")` on a function typed with a Pydantic
+  input and output model, and the same name in `[[provides]]` in app.toml
+  (`app/main.py` has a commented example). To call another app's tool:
+  `await platform.call_tool("<app>", "<tool>", {...}, user=user)`; a person
+  grants it in site.toml (`uses = ["<app>:<tool>"]`).
+- **Personal data:** with `[data] personal = true`, register
+  `platform.data_export(fn)` (`fn(email)` returns every record about that
+  person as a list of dicts) and `platform.data_delete(fn)` (deletes them and
+  returns how many). `nexpatch-app check` fails without them.
 - **Your own health checks and metrics:** `platform.add_check("name", fn)`
   adds a check to `/_app/health/ready` (`fn` returns None when fine, else a
   short reason without secrets); `platform.metrics.counter("app_offers_sent_total", "...")`

@@ -40,7 +40,10 @@ nexpatch-app new dev-briefing --owner anna --briefing
 The CLI takes the templates from, first found: `--source DIR_OR_TARBALL`,
 `$NEXPATCH_APP_TEMPLATES`, `/opt/nexpatch/app-template` (Ada's sandbox), else
 the release `--ref vX.Y.Z` (default: the newest) downloaded from this
-repository with its sha256. It writes `app.toml` (contract 2) itself. A
+repository with its sha256. It writes `app.toml` itself, of the contract
+`template.toml` names (`contract = 3`: `tier = "internal"`, `review_by` 180
+days from the day it runs, an empty `[data]`, a commented `[[provides]]`
+example; app-kit 1.5.0 or newer). A
 container app comes out ready: `pyproject.toml` and `uv.lock` are part of the
 templates, so `uv sync --locked` works without the internet's help for the lock.
 

@@ -57,7 +57,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "nexpatch-app", extras = ["web"], url = "https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl" },
+    { name = "nexpatch-app", extras = ["web"], url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
@@ -205,10 +205,10 @@ wheels = [
 
 [[package]]
 name = "nexpatch-app"
-version = "1.4.0"
-source = { url = "https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl" }
+version = "1.5.1"
+source = { url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl" }
 wheels = [
-    { url = "https://github.com/NexPatch/app-kit/releases/download/v1.4.0/nexpatch_app-1.4.0-py3-none-any.whl", hash = "sha256:945cadb22eb90b13e4206d36848f26f2654896513d56d95a649f904a49bebe37" },
+    { url = "https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl", hash = "sha256:96950a7fbe7ba5387c61a2342f10a135cf60aacb14e776d22389d2f2d84c4a5e" },
 ]
 
 [package.optional-dependencies]
