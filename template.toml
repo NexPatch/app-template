@@ -1,0 +1,36 @@
+# NexPatch/app-template's manifest (infra plan 036, D248), read by
+# `nexpatch-app new` (NexPatch/app-kit). A template is its layers in order; a
+# later layer's file replaces an earlier one with the same path. Overlays come
+# after, in this file's order. A file `dot-x` becomes `.x`; @@NAME@@, @@ID@@,
+# @@OWNER@@, @@TITLE@@, @@DESCRIPTION@@, @@KIT_VERSION@@ and @@TEMPLATE@@ are
+# filled in. The CLI writes app.toml itself.
+format = 1
+# Set by release-please at each release (the release tarball carries it).
+version = "0.0.0"
+
+# A page: forms, landing and info pages. An AgenticOS page, never apphost (D250).
+[templates.page]
+kind = "static"
+layers = ["templates/page"]
+
+# The default: records, lists, dashboards, internal tools.
+[templates.web]
+kind = "container"
+layers = ["base", "templates/web"]
+needs = ["database"]
+
+# Slow work, files, several steps: a job queue in Postgres and a volume.
+[templates.jobs]
+kind = "container"
+layers = ["base", "templates/web", "templates/jobs"]
+needs = ["database", "volume"]
+
+# A Vite + React front end, built with the image, served at /ui/.
+[overlays.frontend]
+path = "overlays/frontend"
+templates = ["web", "jobs"]
+
+# A department's briefing app (infra plan 031).
+[overlays.briefing]
+path = "overlays/briefing"
+templates = ["web"]

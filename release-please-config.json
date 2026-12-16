@@ -2,16 +2,16 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
     ".": {
-      "release-type": "python",
-      "package-name": "app",
+      "release-type": "simple",
+      "package-name": "app-template",
       "changelog-path": "CHANGELOG.md",
-      "bump-minor-pre-major": true,
+      "bump-minor-pre-major": false,
       "include-component-in-tag": false,
       "extra-files": [
         {
           "type": "toml",
-          "path": "uv.lock",
-          "jsonpath": "$.package[?(@.name.value=='app')].version"
+          "path": "template.toml",
+          "jsonpath": "$.version"
         }
       ]
     }

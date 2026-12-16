@@ -1,94 +1,107 @@
 # app-template
 
-**App template**: The template every NexPatch hosted app starts from
+The templates every NexPatch app starts from
+([NexPatch/infra plan 036](https://github.com/NexPatch/infra/blob/develop/planning/036-app-templates.md),
+D248–D252). This repository is not an app: `nexpatch-app new` (the CLI of
+[NexPatch/app-kit](https://github.com/NexPatch/app-kit)) builds an app from
+a **release** of it, layer by layer.
 
-A NexPatch **hosted app** at `https://template.apps.nexpatch.ai`, behind the
-Keycloak sign-in, without internet. apphost runs it
-([NexPatch/infra plan 023](https://github.com/NexPatch/infra/blob/develop/planning/023-hosted-apps.md));
-it follows the app contract v1 and uses the kit
-[NexPatch/app-kit](https://github.com/NexPatch/app-kit) (plan 030).
-[AGENTS.md](AGENTS.md) is what a coding agent reads before changing it.
+## Which template
 
-| | |
-|---|---|
-| Id | `app_284zmvtnxm` |
-| Owner | `fabian` |
-| Kind | container |
+The templates differ by how much runtime an app needs, not by subject.
 
-## app.toml
+| Template | Pick it when | What you get | Runs on |
+|---|---|---|---|
+| `page` | **No state**: a form, a landing or info page, a campaign page | `index.html`, `fields.json` (what the send button delivers) | An AgenticOS page (D211). Never apphost (D250) |
+| `web` (default) | **Records and screens**: lists, dashboards, internal tools, client portals | FastAPI, Jinja, Postgres; an example table with a list and a form | apphost, `needs = ["database"]` |
+| `jobs` | **Slow work, files, several steps**: documents, transcripts, marketing assets | `web` plus a job queue in Postgres, a worker in the app, files on the volume, executors | apphost, `needs = ["database", "volume"]` |
 
-What the app **declares**: its id, name, owner, title, description, design,
-port, health path and needs ([app.toml](app.toml); the contract is the kit's
-`contract/app.schema.json`). What a person **grants** (who may open it, public
-paths, the needs, limits) is in the installation's `site.toml`
-(`[[apps.app]]` in NexPatch/site-nexpatch), else apphost refuses the deploy.
+Options:
 
-```bash
-uv run nexpatch-app check     # app.toml and the files the contract asks for
-```
-
-## Run it locally
-
-```bash
-git config core.hooksPath .githooks
-uv sync
-uv run uvicorn app.main:app --reload       # http://127.0.0.1:8000
-```
-
-Locally nobody is signed in: the gate's headers are missing. To see a page as
-a signed-in person: `curl -H 'X-Auth-Request-Email: you@nexpatch.ai' http://127.0.0.1:8000/`.
-An app with `needs` starts only with their variables set
-([.env.example](.env.example)).
-
-## Test
-
-```bash
-uv run ruff check . && uv run ruff format --check .
-uv run pytest
-```
-
-The database tests run only with `TEST_DATABASE_URL` (a throwaway Postgres,
-[CONTRIBUTING.md](CONTRIBUTING.md)); the model tests use a fake model.
-
-## CI and the image
-
-One workflow, [.github/workflows/app.yml](.github/workflows/app.yml), calls
-the kit's `app.yml@v1`:
-
-| When | Check | What |
+| Option | For | Adds |
 |---|---|---|
-| pull request, push to main | `app / checks` | `nexpatch-app check`, ruff, shellcheck, pytest with a throwaway Postgres, the PR title, an image build without push |
-| push to main | `app / image` | pushes `ghcr.io/nexpatch/app-template:sha-<full commit>` (never overwritten, never `latest`) and posts the check run `image` with the digest |
-| release | `app / image` | adds `:<version>` on the same digest ([release-please.yml](.github/workflows/release-please.yml)) |
+| `--frontend` (`web`, `jobs`) | Only **studio-like screens** a Jinja page does not do well: previews, timelines, drag and drop | `frontend/` (Vite + React), built into static files when the image is built and served at `/ui/`. No Node at run time |
+| `--briefing` (`web`) | A department's briefing app (infra plan 031) | `week.toml` and the briefing engine's Today page |
 
-The image's labels `ai.nexpatch.app.*` come from app.toml
-(`uv run nexpatch-app labels`); the Dockerfile refuses build arguments that
-differ from it:
+When in doubt: `web`. A page that only collects input is a `page`; work that
+takes longer than a page load, or produces files, is a `jobs` app. Model and
+agents (`needs` `model`, `agents`) can be added to `web` and `jobs` apps;
+a person grants every need in the installation's `site.toml`.
+
+## Make an app
 
 ```bash
-docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
+nexpatch-app new offers --owner anna --template web          # app-offers/
+nexpatch-app new render --owner anna --template jobs --frontend
+nexpatch-app new kontakt --owner anna --template page        # kontakt/
+nexpatch-app new dev-briefing --owner anna --briefing
 ```
 
-## Deploy
-
-1. A person reviews and merges the pull request into `main`; CI pushes
-   `:sha-<commit>` and records its digest in the check run `image`.
-2. A new app is added once to the installation's `site.toml`
-   (`[[apps.app]]`, in a reviewed pull request): group `staff`, no public
-   paths, only the needs it was granted. **An app's first deploy is staff only.**
-3. A person asks the ops agent to deploy; every deploy and rollback needs
-   their approval in the chat.
+The CLI takes the templates from, first found: `--source DIR_OR_TARBALL`,
+`$NEXPATCH_APP_TEMPLATES`, `/opt/nexpatch/app-template` (Ada's sandbox), else
+the release `--ref vX.Y.Z` (default: the newest) downloaded from this
+repository with its sha256. It writes `app.toml` (contract 2) itself. A
+container app comes out ready: `pyproject.toml` and `uv.lock` are part of the
+templates, so `uv sync --locked` works without the internet's help for the lock.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `app.toml` | the contract: id, name, owner, title, port, health, needs |
-| `app/main.py` | routes and start-up; `platform.setup(app)` adds `/healthz`, `/.well-known/nexpatch-app`, `/_kit/` |
-| `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` |
-| `app/static/` | the app's own CSS and JavaScript, after the kit's |
-| `migrations/` | the SQL migrations, `NNNN_what.sql` |
-| `tests/` | pytest, with the kit's fixtures |
-| `Dockerfile` | the image; labels from app.toml |
-| `.github/workflows/` | `app.yml` (the kit's CI) and `release-please.yml` |
-| `.githooks/pre-push` | refuses pushes to `main` and `develop`, and a broken contract |
+| `template.toml` | the manifest: version, each template's layers, the overlays and where they apply |
+| `base/` | shared by `web` and `jobs`: Dockerfile, `pyproject.toml` + `uv.lock` (the kit pinned), CI (the kit's `app.yml@v1`), AGENTS.md, README, hooks |
+| `templates/page/` | the static page |
+| `templates/web/` | `app/`, `migrations/`, `tests/`: the web app with its example table |
+| `templates/jobs/` | laid over `web`: `app/jobs/` (queue, worker, executors, kinds), its pages, migration and tests |
+| `overlays/frontend/` | `frontend/` and a Dockerfile with a node build stage |
+| `overlays/briefing/` | `week.toml`, `app/main.py` with the briefing engine, its tests |
+
+Layer order: `page` = `templates/page`; `web` = `base` → `templates/web`;
+`jobs` = `base` → `templates/web` → `templates/jobs`; overlays after. A later
+layer's file replaces an earlier one with the same path; nothing is patched.
+A file `dot-x` becomes `.x`; `@@NAME@@`, `@@ID@@`, `@@OWNER@@`, `@@TITLE@@`,
+`@@DESCRIPTION@@`, `@@KIT_VERSION@@` and `@@TEMPLATE@@` are filled in
+(never in `pyproject.toml`, `uv.lock` or `package-lock.json`: the locks must
+stay valid as they are).
+
+## The `jobs` template
+
+A route queues a job (`jobs.create(kind, input, created_by)`); the worker,
+started in the app's lifespan, claims it with `SELECT … FOR UPDATE SKIP
+LOCKED`, runs its steps in order and writes the files into
+`/data/jobs/<id>/`, which people download through the app behind the
+sign-in. States: `queued`, `running`, `needs_review`, `done`, `failed`. One
+job at a time by default (`JOBS_CONCURRENCY`, up to 4). A step runs on an
+executor: `local` (Python, or a program such as FFmpeg if the image has it)
+or `remote` (rendering and GPU work outside the app: not configured until
+infra#972 decides it). The worker's heartbeat is the ready check `jobs`;
+`app_jobs{state}` and `app_job_duration_seconds{kind,result}` are in
+`/_app/metrics`.
+
+## Releases and CI
+
+CI ([templates.yml](.github/workflows/templates.yml)) generates every
+variant (`page`, `web`, `jobs`, `web` + `frontend`, `jobs` + `frontend`,
+`web` + `briefing`) with the released kit, runs `nexpatch-app check`, and for
+containers `uv sync --locked`, ruff, the tests with a throwaway Postgres, the
+image build, the image running read-only like apphost runs it, and
+`nexpatch-app check --live` against it. Runners are GitHub-hosted only: this
+repository is public.
+
+release-please collects the Conventional Commits on `main`; merging its pull
+request is the release. The release job then uploads
+`app-template-<version>.tar.gz` (top folder `app-template-<version>/` with
+`template.toml`, `base/`, `templates/`, `overlays/`) and its `.sha256`: what
+`nexpatch-app new` downloads, and what infra unpacks at
+`/opt/nexpatch/app-template` for Ada's offline sandbox.
+
+How to change the templates: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## New app repositories and NexPatch/app-ci
+
+The app bridge (apphost) creates each new `NexPatch/app-<name>` repository
+from [NexPatch/app-ci](https://github.com/NexPatch/app-ci), a GitHub template
+that holds only a copy of `base/dot-github/` and `base/dot-githooks/` (the
+agent that builds an app may not stage CI files itself). A change to either
+folder here must be copied to app-ci in the same change: CI's lint job fails
+while the two differ.

@@ -1,0 +1,26 @@
+{% extends "nexpatch/base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
+{% block content %}
+  <h1>{{ app_title }}</h1>
+  {% if user %}
+    <form method="post" action="/jobs" class="stack card">
+      <label for="text">Text for an example job</label>
+      <textarea id="text" name="text" rows="3" maxlength="2000" required></textarea>
+      <button type="submit">Start</button>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    </form>
+  {% else %}
+    <p>Nobody is signed in: this is a public path, or the app runs on your machine.</p>
+  {% endif %}
+  {% if jobs %}
+    <table>
+      <tr><th>Job</th><th>Kind</th><th>State</th><th>By</th></tr>
+      {% for job in jobs %}
+        <tr>
+          <td><a href="/jobs/{{ job.id }}">{{ job.created_at.strftime("%d.%m.%Y %H:%M") }}</a></td>
+          <td>{{ job.kind }}</td><td>{{ job.state }}</td><td>{{ job.created_by }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+{% endblock %}

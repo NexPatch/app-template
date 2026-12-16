@@ -1,0 +1,3 @@
+-- A briefing app's own tables go here (none yet): the engine's cards come
+-- from nexpatch_app.briefing.migrate. This file replaces the web template's
+-- example table. Never change it after a release: add 0002_<what>.sql.
