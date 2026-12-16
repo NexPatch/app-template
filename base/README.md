@@ -5,7 +5,7 @@
 A NexPatch **hosted app** at `https://@@NAME@@.apps.nexpatch.ai`, behind the
 Keycloak sign-in, without internet. apphost runs it
 ([NexPatch/infra plan 023](https://github.com/NexPatch/infra/blob/develop/planning/023-hosted-apps.md));
-it follows the app contract v2 (template `@@TEMPLATE@@`) and uses the kit
+it follows the app contract v3 (template `@@TEMPLATE@@`) and uses the kit
 [NexPatch/app-kit](https://github.com/NexPatch/app-kit) (plan 030).
 [AGENTS.md](AGENTS.md) is what a coding agent reads before changing it.
 
@@ -17,15 +17,25 @@ it follows the app contract v2 (template `@@TEMPLATE@@`) and uses the kit
 
 ## app.toml
 
-What the app **declares**: its id, name, owner, title, description, design,
-port and needs ([app.toml](app.toml); the contract is the kit's
-`contract/app.schema.json`). What a person **grants** (who may open it, public
+What the app **declares**: its id, name, owner, tier, review date, title,
+description, design, port, needs, the tools it provides and its data rules
+([app.toml](app.toml); the whole contract is the kit's
+[contract/CONTRACT.md](https://github.com/NexPatch/app-kit/blob/main/contract/CONTRACT.md)). What a person **grants** (who may open it, public
 paths, the needs, limits) is in the installation's `site.toml`
 (`[[apps.app]]` in NexPatch/site-nexpatch), else apphost refuses the deploy.
 
 ```bash
 uv run nexpatch-app check     # app.toml and the files the contract asks for
 ```
+
+`review_by` is the day the owner confirms the app is still needed (at most
+183 days ahead): after it passes, #ops hears of it, and 30 days later
+apphost stops the app (its data stays) until a version with a new date is
+deployed. `[data] personal = true` means the app answers
+`/_app/data/export` and `/_app/data/delete` (`platform.data_export`,
+`platform.data_delete`). Tools other apps may call are `[[provides]]` entries
+with a `@platform.tool` function each (an example is commented out in
+`app/main.py`).
 
 `needs` are any of `database`, `volume`, `model` and `agents`. With
 `agents`, the app asks AgenticOS agents through the platform's relay, with
@@ -93,8 +103,8 @@ docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 
 | Path | What |
 |---|---|
-| `app.toml` | the contract: id, name, owner, title, template, port, needs |
-| `app/main.py` | routes and start-up; `platform.setup(app)` adds `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`, `/.well-known/nexpatch-app`, `/_kit/` |
+| `app.toml` | the contract: id, name, owner, tier, review_by, title, template, port, needs, provides, data |
+| `app/main.py` | routes and start-up; `platform.setup(app)` adds `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`, `/_app/tools`, `/.well-known/nexpatch-app`, `/_kit/` |
 | `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` |
 | `app/static/` | the app's own CSS and JavaScript, after the kit's |
 | `migrations/` | the SQL migrations, `NNNN_what.sql` |

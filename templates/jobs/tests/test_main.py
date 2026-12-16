@@ -32,7 +32,7 @@ def test_metrics_have_the_jobs(client):
 def test_well_known(client):
     about = client.get("/.well-known/nexpatch-app").json()
     assert about["id"] == CONFIG.id
-    assert about["contract"] == 2
+    assert about["contract"] == 3
     assert about["template"] == "jobs"
 
 
@@ -56,3 +56,10 @@ def test_start_up_names_the_missing_needs():
     with pytest.raises(platform.PlatformError, match="DATABASE_URL_FILE.*DATA_DIR"):
         with TestClient(app):
             pass
+
+
+def test_provides_no_tools_by_default(client):
+    """Contract 3: /_app/tools answers, and lists what app.toml's [[provides]] names."""
+    listing = client.get("/_app/tools").json()
+    assert listing["contract"] == 3
+    assert [t["name"] for t in listing["tools"]] == list(CONFIG.tool_names)
