@@ -143,17 +143,25 @@ already gives the app `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`
 
 ## Template `jobs`: slow work, files, several steps
 
-If the app has `app/jobs/`, work that takes longer than a page load runs
-as a **job**: a row in the table `jobs` (state `queued`, `running`,
-`needs_review`, `done` or `failed`), run by a worker inside the app.
+If the app has `app/kinds.py`, work that takes longer than a page load runs
+as a **job** of the kit's queue (`from nexpatch_app import jobs`): a row in
+the table `jobs` (state `queued`, `running`, `needs_review`, `done` or
+`failed`), run by the kit's worker inside the app. The queue is the kit's;
+don't copy or change it.
 
-- A kind of job is a list of steps in `app/jobs/kinds.py`. A step is a
-  Python function (`run=`) or a program (`command=`, for example FFmpeg if the
-  image has it), and writes its files into the job's folder
+- A kind of job is a list of steps in `app/kinds.py`. A step is a Python
+  function (`run=`) or a program (`command=`, for example FFmpeg if the image
+  has it), and writes its files into the job's folder
   (`platform.data_dir() / "jobs" / <id>`). People download them through the
-  app, behind the sign-in.
+  app, behind the sign-in. Name each kind and step in `app/words.py`
+  (`job_<kind>`, `step_<name>`). A step that knows why it failed raises
+  `jobs.Failure("<word>")`: the person reads that word, the detail goes to the
+  log.
 - Start a job with `jobs.create(kind, input, created_by)`; never run slow work
-  in a route.
+  in a route. The job's page is the kit's (`nexpatch/job.html`: the state in
+  words, the steps, *Start again* after a failure, the files, the log); the
+  app fills its blocks `result` (what the job made) and `decision` (the
+  approval, with `decision()` from `nexpatch/ui.html`).
 - One job at a time by default (`JOBS_CONCURRENCY`). The app has 1 GiB and 1
   CPU: rendering, GPU work and anything heavy goes to `executor="remote"`,
   which is not configured yet (infra#972) and fails such a step with that
@@ -167,6 +175,40 @@ Use it only for screens that need it (previews, timelines, drag and drop);
 everything else stays a Jinja page. The front end talks to the app's own
 JSON routes (`fetch("/api/...")`); the same rules apply: no CDN, no outside
 address, no inline scripts.
+
+## Apps people love
+
+Every page follows the kit's UX standard, `contract/UX.md` of
+NexPatch/app-kit (rules N1–N8, F1–F7, L1–L7, A1–A5): the app **feels
+natural**, **gives feedback** and is **simple and lean**. `nexpatch-app check`
+warns (`warning: UX <rule>`) about what it can see; a person checks the rest
+with the pull request checklist. The kit's building blocks do most of it,
+and this template already uses them:
+
+- **Words** (N4): every word on a page is `{{ say.<key> }}` from
+  `app/words.py`, in German and English with the same keys; the
+  installation's language (`NEXPATCH_LANGUAGE`) picks one. German says "Sie".
+  Buttons say verb and noun ("Notiz speichern", "Save note"), never OK,
+  Submit or Absenden. The kit has the words for states, errors and busy
+  buttons; use the same key in `app/words.py` to say it differently.
+- **Times** (N8): `{{ moment | when }}` or `| day`, in the company's time
+  zone and the language's format; never `strftime` in a page.
+- **Feedback** (F1–F4): a form that posts has `data-np-busy`, and its button a
+  `data-np-busy-label` (`/_kit/forms.js`: the button says it is working and
+  takes no second click). Work over about 10 seconds is a job with its own
+  page. States are `state_badge(state)` from `nexpatch/ui.html`, never the raw
+  word. A wrong form comes back with status 400: `error_summary(errors)` at
+  the top, the message at the field (`field(..., error=...)`), the input
+  kept. A person never sees JSON: `platform.setup(..., words=WORDS)` gives
+  error pages, and a route raises `platform.PageError(404)`.
+- **Lean** (L1–L7): one accent button per view, the rest `.secondary` or
+  links; every list has an `empty(...)` state that says why and what to do
+  first; no welcome text, no hint that repeats its label; rare things go
+  behind `<details>`; at most five fields per form step.
+- **Agents** (A1–A5): before the start, one sentence on what the agent does
+  and how long it takes; next to its result, what to check; anything that
+  leaves our systems waits for a person's `decision(...)`, which names the
+  action, the target and the effect.
 
 ## Rules
 
@@ -194,9 +236,9 @@ address, no inline scripts.
   reviews every line; a small app is reviewed and merged sooner.
 - **Don't change** the Dockerfile, `.github/`, `.githooks/` or
   `pyproject.toml` unless the person asked you to, and never the kit's files.
-  Change `app.toml`, `app/main.py`, `app/templates/`, `app/static/`,
-  `migrations/`, `tests/`, the README's first lines (what this app is) and,
-  where they exist, `app/jobs/kinds.py` and `frontend/src/`.
+  Change `app.toml`, `app/main.py`, `app/words.py`, `app/templates/`,
+  `app/static/`, `migrations/`, `tests/`, the README's first lines (what this
+  app is) and, where they exist, `app/kinds.py` and `frontend/src/`.
 
 Before you hand it in, all of these pass:
 

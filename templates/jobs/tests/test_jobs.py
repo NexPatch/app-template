@@ -1,13 +1,17 @@
+"""The app's kinds of job and the whole way of one job. The queue, the worker
+and the executors are the kit's (``nexpatch_app.jobs``) and tested there."""
+
 import time
 import uuid
 from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from nexpatch_app import jobs
 
-from app import jobs
-from app.jobs import worker
+from app.kinds import KINDS
 from app.main import app
+from app.words import WORDS
 
 
 @pytest.fixture
@@ -26,33 +30,33 @@ def a_job(**input) -> jobs.Job:
 def test_the_example_writes_its_files(data_dir):
     job = a_job(text="hello")
     job.folder.mkdir(parents=True)
-    for step in jobs.KINDS["example"].steps:
+    for step in KINDS["example"].steps:
         assert jobs.LocalExecutor().run(job, step).ok
     assert (job.folder / "result.txt").read_text() == "HELLO\n"
     assert job.folder == data_dir / "jobs" / str(job.id)
 
 
-def test_a_missing_program_fails_the_step(data_dir):
-    step = jobs.Step("video", command=lambda job, folder: ["no-such-program-here", "-v"])
-    result = jobs.LocalExecutor().run(a_job(), step)
-    assert not result.ok
-    assert "not in the image" in result.log
+def test_every_kind_and_step_has_words():
+    """The job page names the kind and its steps in the person's language."""
+    for language in ("de", "en"):
+        for name, kind in KINDS.items():
+            assert f"job_{name}" in WORDS[language]
+            for step in kind.steps:
+                assert f"step_{step.name}" in WORDS[language]
 
 
-def test_the_remote_executor_is_not_configured():
-    with pytest.raises(RuntimeError, match="not configured"):
-        jobs.RemoteExecutor().run(a_job(), jobs.Step("render", executor="remote"))
-
-
-def test_concurrency(monkeypatch):
-    assert worker.concurrency() == 1
-    monkeypatch.setenv("JOBS_CONCURRENCY", "3")
-    assert worker.concurrency() == 3
-    monkeypatch.setenv("JOBS_CONCURRENCY", "99")
-    assert worker.concurrency() == 4
+def wait_until_done(job_id, seconds=10):
+    for _ in range(seconds * 10):
+        job = jobs.get(job_id)
+        if job.state in ("done", "failed"):
+            return job
+        time.sleep(0.1)
+    raise AssertionError(f"the job is still {job.state}")
 
 
 def test_a_job_runs_and_its_files_download(database_url, data_dir, signed_in, monkeypatch):
+    from nexpatch_app.jobs import worker
+
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
     with TestClient(app) as client:  # start-up: migrations and the worker
         response = client.post(
@@ -60,13 +64,14 @@ def test_a_job_runs_and_its_files_download(database_url, data_dir, signed_in, mo
         )
         assert response.status_code == 303
         page = response.headers["location"]
-        for _ in range(100):
-            if "example: done" in client.get(page).text:
-                break
-            time.sleep(0.1)
-        text = client.get(page).text
-        assert "example: done" in text, text
-        assert "result.txt" in text
+        job = wait_until_done(uuid.UUID(page.rsplit("/", 1)[1]))
+        assert job.state == "done", job.log
+        text = client.get(page, headers=signed_in).text
+        assert "<h1>Example job</h1>" in text
+        assert 'data-state="done"' in text
+        assert 'id="result"' in text
+        assert "Write the result" in text  # the steps in words
+        assert 'http-equiv="refresh"' not in text  # no reload once it is done
         download = client.get(f"{page}/files/result.txt", headers=signed_in)
         assert download.text == "HELLO\n"
         assert client.get(f"{page}/files/result.txt").status_code == 401
@@ -75,12 +80,34 @@ def test_a_job_runs_and_its_files_download(database_url, data_dir, signed_in, mo
         assert 'app_job_duration_seconds_count{kind="example",result="done"}' in metrics
 
 
-def test_two_workers_never_take_the_same_job(database_url, data_dir):
-    with TestClient(app):  # migrations; its worker runs too, which is the point
-        ids = {jobs.create("example", {"text": str(n)}, "anna") for n in range(6)}
-        claimed = []
-        while job := jobs.queue.claim():
-            claimed.append(job.id)
-        assert len(claimed) == len(set(claimed))
-        for job_id in ids & set(claimed):
-            jobs.queue.finish(job_id, "done", None)
+def test_a_wrong_text_keeps_the_input(database_url, data_dir, signed_in):
+    """UX rule F4: the message at the field and at the top, the input kept."""
+    with TestClient(app) as client:
+        response = client.post("/jobs", data={"text": "x" * 2001}, headers=signed_in)
+        assert response.status_code == 400
+        assert "Write 1 to 2000 characters." in response.text
+        assert 'href="#f-text"' in response.text
+        assert "x" * 2001 in response.text
+
+
+def test_a_job_that_does_not_exist_is_a_page(database_url, data_dir):
+    with TestClient(app) as client:
+        response = client.get(f"/jobs/{uuid.uuid4()}", headers={"Accept": "text/html"})
+        assert response.status_code == 404
+        assert "Not found" in response.text
+
+
+def test_only_a_failed_job_starts_again(database_url, data_dir, signed_in, monkeypatch):
+    """UX rule A3: Start again makes a new job of a failed one; a finished one stays."""
+    from nexpatch_app.jobs import worker
+
+    monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
+    with TestClient(app) as client:
+        response = client.post(
+            "/jobs", data={"text": "again"}, headers=signed_in, follow_redirects=False
+        )
+        page = response.headers["location"]
+        wait_until_done(uuid.UUID(page.rsplit("/", 1)[1]))
+        form = {"retry": "1"}
+        assert client.post(f"{page}/retry", data=form, headers=signed_in).status_code == 409
+        assert client.post(f"{page}/retry", data=form).status_code == 401

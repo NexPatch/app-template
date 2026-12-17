@@ -35,13 +35,16 @@ def test_live(client):
 def test_today_without_sign_in(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "Niemand ist angemeldet" in response.text
+    assert "Nobody is signed in" in response.text
 
 
-def test_today_shows_the_department_its_slots(client):
+def test_today_speaks_the_installations_language(client, monkeypatch):
+    """The kit's Today page follows NEXPATCH_LANGUAGE (apphost sets it)."""
+    monkeypatch.setenv("NEXPATCH_LANGUAGE", "de")
     response = client.get("/", headers=DEV)
     assert response.status_code == 200
     assert 'lang="de"' in response.text
+    assert "Wochenplan" in response.text
 
 
 def test_the_stack_needs_a_token(client):

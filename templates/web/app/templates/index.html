@@ -1,23 +1,27 @@
 {% extends "nexpatch/base.html" %}
+{% from "nexpatch/ui.html" import empty, error_summary, field with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block content %}
   {% if user %}
-    <h1>Hello, {{ user.display }}</h1>
-    <form method="post" action="/notes" class="stack card">
-      <label for="body">A note</label>
-      <textarea id="body" name="body" rows="3" maxlength="500" required></textarea>
-      <button type="submit">Save</button>
-      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <h1>{{ say.hello_name.format(name=user.display) }}</h1>
+    {{ error_summary(errors) }}
+    <form method="post" action="/notes" class="stack card" data-np-busy>
+      {% set error = (errors | default([]) | selectattr(0, "equalto", "body") | map(attribute=1) | first) or "" %}
+      {{ field("body", say.note, value=body, hint=say.note_hint, error=error, kind="textarea", maxlength=500) }}
+      <button type="submit" data-np-busy-label="{{ say.saving }}">{{ say.save_note }}</button>
     </form>
   {% else %}
-    <h1>Hello</h1>
-    <p>Nobody is signed in: this is a public path, or the app runs on your machine.</p>
+    <h1>{{ say.hello }}</h1>
+    <p>{{ say.signed_out }}</p>
   {% endif %}
+  <h2>{{ say.notes }}</h2>
   {% if notes %}
     <ul class="list">
       {% for note in notes %}
-        <li>{{ note[0] }} <span class="muted small">{{ note[1] }}, {{ note[2].strftime("%d.%m.%Y %H:%M") }}</span></li>
+        <li>{{ note[0] }} <span class="muted small">{{ say.note_by.format(who=note[1], when=note[2] | when) }}</span></li>
       {% endfor %}
     </ul>
+  {% else %}
+    {{ empty(say.no_notes) }}
   {% endif %}
 {% endblock %}
