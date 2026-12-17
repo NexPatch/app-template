@@ -1,0 +1,12 @@
+# The jobs template's pages, over web's (NexPatch/infra plan 045, D311): the
+# start page lists the jobs; a job's own page is reached from it.
+[[pages]]
+path = "/"
+words = "jobs"
+layout = "list"
+
+[[pages]]
+path = "/jobs/{job_id}"
+words = "job"
+layout = "job"
+nav = false

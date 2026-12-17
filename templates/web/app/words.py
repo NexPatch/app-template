@@ -8,6 +8,8 @@ checks it (``testing.assert_words_complete``).
 
 WORDS = {
     "en": {
+        # --frontend: the React page's link and title (app.toml [[pages]] "/ui").
+        "frontend": "Front end",
         "hello": "Hello",
         "hello_name": "Hello, {name}",
         "signed_out": "Nobody is signed in: this is a public path, or the app runs on your"
@@ -22,6 +24,8 @@ WORDS = {
         "note_by": "{who}, {when}",
     },
     "de": {
+        # --frontend: the React page's link and title (app.toml [[pages]] "/ui").
+        "frontend": "Oberfläche",
         "hello": "Hallo",
         "hello_name": "Hallo, {name}",
         "signed_out": "Niemand ist angemeldet: ein öffentlicher Pfad, oder die App läuft auf"
