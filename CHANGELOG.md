@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/NexPatch/app-template/compare/v1.4.0...v1.5.0) (2026-12-17)
+
+
+### Neue Funktionen
+
+* the templates declare their pages and use the kit's layouts; --frontend inside the frame (plan 045) ([#23](https://github.com/NexPatch/app-template/issues/23)) ([ae41b81](https://github.com/NexPatch/app-template/commit/ae41b81c6d8b63d99f28108dde2265dba23dc6eb))
+
 ## [1.4.0](https://github.com/NexPatch/app-template/compare/v1.3.0...v1.4.0) (2026-12-17)
 
 
