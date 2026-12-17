@@ -60,9 +60,10 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 # words: a browser gets an error page in the person's language, never JSON.
 platform.setup(app, config=CONFIG, words=WORDS)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-# --frontend: the Vite app, built into app/ui/ with the image, served at /ui/.
+# --frontend: the Vite app, built into app/ui/ with the image, served at /ui/
+# inside the platform's frame (the shell is drawn on the server, plan 045 D313).
 if (HERE / "ui").is_dir():
-    app.mount("/ui", StaticFiles(directory=HERE / "ui", html=True), name="ui")
+    platform.front_end(app, "/ui", HERE / "ui", templates=templates)
 
 
 # --- tools for other apps (contract 3) -----------------------------------------
@@ -122,7 +123,7 @@ def recent_notes() -> list:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
-    return render(request, "index.html", notes=recent_notes())
+    return render(request, "index.html", items=recent_notes())
 
 
 @app.post("/notes")
@@ -134,7 +135,7 @@ async def add_note(request: Request, user: SignedIn):
         # The same page again: the list, the message at the field, the input kept.
         notes = await run_in_threadpool(recent_notes)
         errors = [("body", say.note_error)]
-        return render(request, "index.html", 400, notes=notes, body=typed, errors=errors)
+        return render(request, "index.html", 400, items=notes, body=typed, errors=errors)
 
     def insert() -> None:
         with platform.connect() as conn:

@@ -1,9 +1,11 @@
-{% extends "nexpatch/base.html" %}
+{#- The start page on the kit's "list" layout (app.toml [[pages]], plan 045):
+    the heading, the form to add a note, the notes or why there are none. -#}
+{% extends "nexpatch/layouts/list.html" %}
 {% from "nexpatch/ui.html" import empty, error_summary, field with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
-{% block content %}
+{% block heading %}{{ say.hello_name.format(name=user.display) if user else say.hello }}{% endblock %}
+{% block filters %}
   {% if user %}
-    <h1>{{ say.hello_name.format(name=user.display) }}</h1>
     {{ error_summary(errors) }}
     <form method="post" action="/notes" class="stack card" data-np-busy>
       {% set error = (errors | default([]) | selectattr(0, "equalto", "body") | map(attribute=1) | first) or "" %}
@@ -11,17 +13,15 @@
       <button type="submit" data-np-busy-label="{{ say.saving }}">{{ say.save_note }}</button>
     </form>
   {% else %}
-    <h1>{{ say.hello }}</h1>
     <p>{{ say.signed_out }}</p>
   {% endif %}
   <h2>{{ say.notes }}</h2>
-  {% if notes %}
-    <ul class="list">
-      {% for note in notes %}
-        <li>{{ note[0] }} <span class="muted small">{{ say.note_by.format(who=note[1], when=note[2] | when) }}</span></li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    {{ empty(say.no_notes) }}
-  {% endif %}
 {% endblock %}
+{% block list %}
+  <ul class="list">
+    {% for note in items %}
+      <li>{{ note[0] }} <span class="muted small">{{ say.note_by.format(who=note[1], when=note[2] | when) }}</span></li>
+    {% endfor %}
+  </ul>
+{% endblock %}
+{% block empty %}{{ empty(say.no_notes) }}{% endblock %}

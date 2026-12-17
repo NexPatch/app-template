@@ -69,9 +69,10 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 # words: a browser gets an error page in the person's language, never JSON.
 platform.setup(app, config=CONFIG, words=WORDS)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-# --frontend: the Vite app, built into app/ui/ with the image, served at /ui/.
+# --frontend: the Vite app, built into app/ui/ with the image, served at /ui/
+# inside the platform's frame (the shell is drawn on the server, plan 045 D313).
 if (HERE / "ui").is_dir():
-    app.mount("/ui", StaticFiles(directory=HERE / "ui", html=True), name="ui")
+    platform.front_end(app, "/ui", HERE / "ui", templates=templates)
 
 
 # --- tools for other apps (contract 3) -----------------------------------------
@@ -128,7 +129,7 @@ def _recent() -> list[jobs.Job]:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
-    return render(request, "index.html", jobs=_recent())
+    return render(request, "index.html", items=_recent())
 
 
 @app.post("/jobs")
@@ -139,7 +140,7 @@ async def start_job(request: Request, user: SignedIn):
         # The same page again: the list, the message at the field, the input kept.
         recent = await run_in_threadpool(_recent)
         errors = [("text", say.text_error)]
-        return render(request, "index.html", 400, jobs=recent, text=typed, errors=errors)
+        return render(request, "index.html", 400, items=recent, text=typed, errors=errors)
     job_id = await run_in_threadpool(jobs.create, "example", {"text": text}, user.display)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
