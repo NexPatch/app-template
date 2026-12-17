@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/NexPatch/app-template/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+
+### Neue Funktionen
+
+* briefing apps hand over a person's data, jobs apps offer Cancel and the usual time ([#19](https://github.com/NexPatch/app-template/issues/19)) ([a20b518](https://github.com/NexPatch/app-template/commit/a20b51843d06ccd494b0ed2e0703db582cdea5ac))
+
 ## [1.3.0](https://github.com/NexPatch/app-template/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 
