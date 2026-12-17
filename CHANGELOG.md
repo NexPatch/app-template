@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/NexPatch/app-template/compare/v1.1.0...v1.2.0) (2026-12-17)
+
+
+### Neue Funktionen
+
+* app-kit 1.7.0 and the style kit for every new app ([14edcec](https://github.com/NexPatch/app-template/commit/14edcec41108bfd34d1f9367497946b249d92726))
+* app-kit 1.7.0 and the style kit for every new app ([60642ec](https://github.com/NexPatch/app-template/commit/60642ecff4772525c859a5e95985608c6d7d1926))
+
+
+### Fehlerbehebungen
+
+* **ci:** the checksum of the app-kit 1.8.0 wheel ([154d922](https://github.com/NexPatch/app-template/commit/154d922d7d5831584f2767d2472012dd949ebad5))
+* **ci:** the checksum of the app-kit 1.8.0 wheel ([1ca68e8](https://github.com/NexPatch/app-template/commit/1ca68e82816b328370d7f474b208b5715f97eb40))
+
 ## [1.1.0](https://github.com/NexPatch/app-template/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 
