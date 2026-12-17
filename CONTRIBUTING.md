@@ -17,7 +17,7 @@ git config core.hooksPath .githooks   # refuses pushes to main and develop
 With the released kit and Docker:
 
 ```bash
-uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.5.1/nexpatch_app-1.5.1-py3-none-any.whl"
+uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.8.0/nexpatch_app-1.8.0-py3-none-any.whl"
 nexpatch-app new demo --owner ci --template jobs --frontend --source . --into /tmp/app-demo
 cd /tmp/app-demo
 uv sync --locked                     # fails if base/uv.lock is stale

@@ -29,13 +29,25 @@ packages. The Python standard library is fine. Some things that follow:
 
 - Forms: use `await platform.read_form(request)`. FastAPI's `Form(...)` needs
   python-multipart, which is not in the stack.
-- No CDN, no web fonts, no JavaScript framework. Plain HTML and CSS: every
-  page extends the kit's `nexpatch/base.html`, which brings the NexPatch look
-  (`/_kit/tokens.css`, `shell.css`, `app.css`: headings, `.card`, `.muted`,
-  `.error`, `.small`, forms, buttons, `ul.list`, tables). Put only what the
-  app adds in `app/static/style.css`, with the brand's tokens
-  (`var(--np-accent)`, `var(--np-card)`, ...), and a little vanilla JavaScript
-  in `app/static/` where it really helps. The page's
+- **The app agrees to the style kit** (`design = "nexpatch/1"`; the kit's
+  CONTRACT.md, "The style kit"). No CDN, no web fonts, no JavaScript
+  framework. Plain HTML and CSS: every page extends the kit's
+  `nexpatch/base.html`, which brings the company style (the style guide at
+  `/_brand/guide.md`: dark first, Space Grotesk headings with H2 in
+  capitals, Inter text, mono labels, 2 px corners, glass `.card`s) and the
+  platform's header and footer, the same as home's. Use the kit's classes
+  (headings, `.card`, `.muted`, `.error`, `.small`, `.label`, `.badge`,
+  forms, buttons with one accent action and `.secondary`, `ul.list`,
+  tables, `.state-working`/`-needs`/`-done`). Put only layout the app adds in
+  `app/static/style.css`, with the brand's tokens (`var(--np-accent)`,
+  `var(--np-radius)`, `var(--np-font-mono)`, ...): `nexpatch-app check`
+  refuses a colour value, a font by name, `@font-face`, an outside import,
+  a corner of the app's own and a `<header>` of its own. A little vanilla
+  JavaScript in `app/static/` where it really helps.
+- **One navigation.** No top bar of the app's own: an app with several
+  pages passes the kit's side bar to every page, `app_nav` (a list of
+  `design.NavGroup` of `design.NavItem`) and `nav_current` (the item's key)
+  in the template context; it is the same in every app. The page's
   Content-Security-Policy allows only the app's own files: inline `<script>`
   and `style="..."` attributes do not work. Put them in `app/static/`.
 - Async tests: `@pytest.mark.anyio` (the kit sets `anyio_backend`).
