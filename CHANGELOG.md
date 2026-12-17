@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/NexPatch/app-template/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Neue Funktionen
+
+* **base:** new apps offer NexPatch's skills to Claude Code ([#14](https://github.com/NexPatch/app-template/issues/14)) ([4b12dfd](https://github.com/NexPatch/app-template/commit/4b12dfd38c80c9662a376f45a9debf702bc52efa))
+* web and jobs on the kit's building blocks, the UX standard in AGENTS.md and the PR checklist ([#15](https://github.com/NexPatch/app-template/issues/15)) ([d3022d8](https://github.com/NexPatch/app-template/commit/d3022d81da9a6cc71f44997654f75f6a7a8786bf))
+
 ## [1.2.0](https://github.com/NexPatch/app-template/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 
