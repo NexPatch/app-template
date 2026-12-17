@@ -1,26 +1,30 @@
 {% extends "nexpatch/base.html" %}
+{% from "nexpatch/ui.html" import empty, error_summary, field, state_badge with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block content %}
   <h1>{{ app_title }}</h1>
   {% if user %}
-    <form method="post" action="/jobs" class="stack card">
-      <label for="text">Text for an example job</label>
-      <textarea id="text" name="text" rows="3" maxlength="2000" required></textarea>
-      <button type="submit">Start</button>
-      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {{ error_summary(errors) }}
+    <form method="post" action="/jobs" class="stack card" data-np-busy>
+      {% set error = (errors | default([]) | selectattr(0, "equalto", "text") | map(attribute=1) | first) or "" %}
+      {{ field("text", say.text, value=text, hint=say.text_hint, error=error, kind="textarea", maxlength=2000) }}
+      <button type="submit" data-np-busy-label="{{ say.starting }}">{{ say.start_job }}</button>
     </form>
   {% else %}
-    <p>Nobody is signed in: this is a public path, or the app runs on your machine.</p>
+    <p>{{ say.signed_out }}</p>
   {% endif %}
+  <h2>{{ say.jobs }}</h2>
   {% if jobs %}
     <table>
-      <tr><th>Job</th><th>Kind</th><th>State</th><th>By</th></tr>
+      <tr><th>{{ say.started }}</th><th>{{ say.state }}</th><th>{{ say.by }}</th></tr>
       {% for job in jobs %}
         <tr>
-          <td><a href="/jobs/{{ job.id }}">{{ job.created_at.strftime("%d.%m.%Y %H:%M") }}</a></td>
-          <td>{{ job.kind }}</td><td>{{ job.state }}</td><td>{{ job.created_by }}</td>
+          <td><a href="/jobs/{{ job.id }}">{{ say.get("job_" ~ job.kind) or say.job }}, {{ job.created_at | when }}</a></td>
+          <td>{{ state_badge(job.state) }}</td><td>{{ job.created_by }}</td>
         </tr>
       {% endfor %}
     </table>
+  {% else %}
+    {{ empty(say.no_jobs) }}
   {% endif %}
 {% endblock %}

@@ -12,12 +12,18 @@ get from `nexpatch-app new` is a `feat` or `fix`.
 git config core.hooksPath .githooks   # refuses pushes to main and develop
 ```
 
+Claude Code offers NexPatch's skills for coding agents when you open this
+repository and in every app made from it (`.claude/settings.json`, NexPatch/infra plan 041): the plugins
+`nexpatch-development` and `nexpatch-ui` from the private marketplace
+`NexPatch/skills`, for example `refactoring-ui` for pages and `release-it`
+for health checks and jobs. Without access to it, ignore the prompt.
+
 ## Try a variant as CI does
 
 With the released kit and Docker:
 
 ```bash
-uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.8.0/nexpatch_app-1.8.0-py3-none-any.whl"
+uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.11.2/nexpatch_app-1.11.2-py3-none-any.whl"
 nexpatch-app new demo --owner ci --template jobs --frontend --source . --into /tmp/app-demo
 cd /tmp/app-demo
 uv sync --locked                     # fails if base/uv.lock is stale

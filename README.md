@@ -52,10 +52,10 @@ templates, so `uv sync --locked` works without the internet's help for the lock.
 | Path | What |
 |---|---|
 | `template.toml` | the manifest: version, each template's layers, the overlays and where they apply |
-| `base/` | shared by `web` and `jobs`: Dockerfile, `pyproject.toml` + `uv.lock` (the kit pinned), CI (the kit's `app.yml@v1`), AGENTS.md, README, hooks |
+| `base/` | shared by `web` and `jobs`: Dockerfile, `pyproject.toml` + `uv.lock` (the kit pinned), CI (the kit's `app.yml@v1`), AGENTS.md, README, hooks, Claude Code settings (NexPatch's skills) |
 | `templates/page/` | the static page |
 | `templates/web/` | `app/`, `migrations/`, `tests/`: the web app with its example table |
-| `templates/jobs/` | laid over `web`: `app/jobs/` (queue, worker, executors, kinds), its pages, migration and tests |
+| `templates/jobs/` | laid over `web`: `app/kinds.py` on the kit's job queue (`nexpatch_app.jobs`), its words, pages, migration and tests |
 | `overlays/frontend/` | `frontend/` and a Dockerfile with a node build stage |
 | `overlays/briefing/` | `week.toml`, `app/main.py` with the briefing engine, its tests |
 

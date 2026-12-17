@@ -4,8 +4,10 @@ import pytest
 from fastapi.testclient import TestClient
 from nexpatch_app import config as appconfig
 from nexpatch_app import platform
+from nexpatch_app.testing import assert_words_complete
 
 from app.main import CONFIG, app
+from app.words import WORDS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,6 +42,19 @@ def test_home_without_sign_in(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Nobody is signed in" in response.text
+
+
+def test_words_are_whole():
+    """German and English have the same words, and German says "Sie" (UX rule N4)."""
+    assert_words_complete(WORDS)
+
+
+def test_the_page_speaks_the_installations_language(client, signed_in, monkeypatch):
+    monkeypatch.setenv("NEXPATCH_LANGUAGE", "de")
+    page = client.get("/", headers=signed_in).text
+    assert 'lang="de"' in page
+    assert "Auftrag starten" in page
+    assert "Noch keine Aufträge" in page
 
 
 def test_starting_a_job_needs_a_signed_in_person(client):

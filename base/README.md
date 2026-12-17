@@ -105,11 +105,12 @@ docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 |---|---|
 | `app.toml` | the contract: id, name, owner, tier, review_by, title, template, port, needs, provides, data |
 | `app/main.py` | routes and start-up; `platform.setup(app)` adds `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`, `/_app/tools`, `/.well-known/nexpatch-app`, `/_kit/` |
-| `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` |
+| `app/words.py` | every word the pages show, in German and English (`say` in the pages) |
+| `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` (or its job page) |
 | `app/static/` | the app's own CSS and JavaScript, after the kit's |
 | `migrations/` | the SQL migrations, `NNNN_what.sql` |
 | `tests/` | pytest, with the kit's fixtures |
-| `app/jobs/` | template `jobs`: the queue, the worker, the executors, the kinds of job |
+| `app/kinds.py` | template `jobs`: the kinds of job and their steps; the queue and the worker are the kit's (`nexpatch_app.jobs`) |
 | `frontend/` | option `--frontend`: Vite + React, built into `app/ui/` with the image, served at `/ui/` |
 | `week.toml` | option `--briefing`: the department's week |
 | `Dockerfile` | the image; labels from app.toml |

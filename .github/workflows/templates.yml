@@ -22,8 +22,8 @@ concurrency:
 
 env:
   # The kit whose CLI builds the apps: the version base/pyproject.toml pins.
-  KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.8.0/nexpatch_app-1.8.0-py3-none-any.whl
-  KIT_SHA256: 9f542f03698ce49a4b238011dc2e1e3ff81f2f5a75df4d369cc7b13004951b81
+  KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.11.2/nexpatch_app-1.11.2-py3-none-any.whl
+  KIT_SHA256: 49c0af18fded5a62ff81845c6cb80a07f1430d3f3fa2b5449001207fc58af0c3
 
 jobs:
   lint:
@@ -181,11 +181,13 @@ jobs:
           location=$(curl -fsS -o /dev/null -w '%{redirect_url}' "${who[@]}" \
             --data-urlencode 'text=hello from ci' http://127.0.0.1:8000/jobs)
           echo "job: $location"
+          # The job page shows the result's card (id="result") once the job is done.
           for _ in $(seq 30); do
-            page=$(curl -fsS "$location")
-            grep -q 'example: done' <<<"$page" && break
+            page=$(curl -fsS "${who[@]}" "$location")
+            grep -q 'id="result"' <<<"$page" && break
             sleep 1
           done
+          grep -q 'data-state="done"' <<<"$page"
           test "$(curl -fsS "${who[@]}" "$location/files/result.txt")" = "HELLO FROM CI"
           metrics=$(curl -fsS http://127.0.0.1:8000/_app/metrics)
           grep 'app_job_duration_seconds_count{kind="example",result="done"}' <<<"$metrics"

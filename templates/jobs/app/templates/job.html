@@ -1,25 +1,20 @@
-{% extends "nexpatch/base.html" %}
-{% block head %}
-  <link rel="stylesheet" href="/static/style.css">
-  {# Reload while the job runs: no JavaScript needed. #}
-  {% if job.state in ("queued", "running") %}<meta http-equiv="refresh" content="3">{% endif %}
+{#- The kit's job page (nexpatch/job.html): the state in words, the steps, a
+    failure in words with "Start again", the files and the log. The app adds
+    what the job made (block result) and the approval (block decision). -#}
+{% extends "nexpatch/job.html" %}
+{% from "nexpatch/ui.html" import decision with context %}
+{% block job_head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
+{% block result %}
+  {%- set result = "result.txt" %}
+  {% if job.state in ("done", "needs_review") and result in files %}
+    <section class="card" id="result">
+      <p>{{ say.result_ready.format(name=result) }}</p>
+      <p><a class="button secondary" href="/jobs/{{ job.id }}/files/{{ result }}">{{ result }}</a></p>
+    </section>
+  {% endif %}
 {% endblock %}
-{% block content %}
-  <p><a href="/">All jobs</a></p>
-  <h1>{{ job.kind }}: {{ job.state }}</h1>
-  <p class="muted small">Started by {{ job.created_by }}, {{ job.created_at.strftime("%d.%m.%Y %H:%M") }}</p>
-  {% if job.error %}<p class="error">{{ job.error }}</p>{% endif %}
-  <ul class="list">
-    {% for step in job.steps %}<li>{{ step.name }}: {{ step.state }}</li>{% endfor %}
-  </ul>
-  {% if files %}
-    <h2>Files</h2>
-    <ul class="list">
-      {% for name in files %}<li><a href="/jobs/{{ job.id }}/files/{{ name | urlencode }}">{{ name }}</a></li>{% endfor %}
-    </ul>
-  {% endif %}
+{% block decision %}
   {% if job.state == "needs_review" and user %}
-    <form method="post" action="/jobs/{{ job.id }}/approve"><button type="submit">Approve</button></form>
+    {{ decision("/jobs/" ~ job.id ~ "/approve", say.approve_job, say.approve_effect, busy=say.approving) }}
   {% endif %}
-  {% if job.log %}<h2>Log</h2><pre>{{ job.log }}</pre>{% endif %}
 {% endblock %}
