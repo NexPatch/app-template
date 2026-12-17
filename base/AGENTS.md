@@ -159,9 +159,11 @@ don't copy or change it.
   log.
 - Start a job with `jobs.create(kind, input, created_by)`; never run slow work
   in a route. The job's page is the kit's (`nexpatch/job.html`: the state in
-  words, the steps, *Start again* after a failure, the files, the log); the
-  app fills its blocks `result` (what the job made) and `decision` (the
-  approval, with `decision()` from `nexpatch/ui.html`).
+  words, the step that runs now, *Start again* after a failure, the files,
+  the log); the app fills its blocks `result` (what the job made) and
+  `decision` (the approval, with `decision()` from `nexpatch/ui.html`), and
+  passes `typical=jobs.typical(job.kind)` ("This usually takes 2–4 minutes")
+  and `cancel_url` (*Cancel job*, a route calling `jobs.cancel`).
 - One job at a time by default (`JOBS_CONCURRENCY`). The app has 1 GiB and 1
   CPU: rendering, GPU work and anything heavy goes to `executor="remote"`,
   which is not configured yet (infra#972) and fails such a step with that

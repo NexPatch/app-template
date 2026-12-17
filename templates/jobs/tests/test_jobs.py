@@ -111,3 +111,23 @@ def test_only_a_failed_job_starts_again(database_url, data_dir, signed_in, monke
         form = {"retry": "1"}
         assert client.post(f"{page}/retry", data=form, headers=signed_in).status_code == 409
         assert client.post(f"{page}/retry", data=form).status_code == 401
+
+
+def test_a_job_can_be_cancelled_while_queued(database_url, data_dir, signed_in, monkeypatch):
+    """UX rule F2: Cancel job on the page; a queued job stops at once."""
+    monkeypatch.setattr(jobs.queue, "claim", lambda: None)  # the worker takes nothing here
+    with TestClient(app) as client:
+        job_id = jobs.create("example", {"text": "later"}, "anna")
+        page = client.get(f"/jobs/{job_id}", headers=signed_in).text
+        assert f'action="/jobs/{job_id}/cancel"' in page and "Cancel job" in page
+        form = {"cancel": "1"}
+        response = client.post(
+            f"/jobs/{job_id}/cancel", data=form, headers=signed_in, follow_redirects=False
+        )
+        assert response.status_code == 303
+        assert jobs.get(job_id).state == "cancelled"
+        again = client.post(
+            f"/jobs/{job_id}/cancel", data=form, headers={**signed_in, "Accept": "text/html"}
+        )
+        assert again.status_code == 409
+        assert client.post(f"/jobs/{job_id}/cancel", data=form).status_code == 401
