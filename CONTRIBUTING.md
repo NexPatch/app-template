@@ -12,6 +12,12 @@ get from `nexpatch-app new` is a `feat` or `fix`.
 git config core.hooksPath .githooks   # refuses pushes to main and develop
 ```
 
+Claude Code offers NexPatch's skills for coding agents when you open this
+repository and in every app made from it (`.claude/settings.json`, NexPatch/infra plan 041): the plugins
+`nexpatch-development` and `nexpatch-ui` from the private marketplace
+`NexPatch/skills`, for example `refactoring-ui` for pages and `release-it`
+for health checks and jobs. Without access to it, ignore the prompt.
+
 ## Try a variant as CI does
 
 With the released kit and Docker:
