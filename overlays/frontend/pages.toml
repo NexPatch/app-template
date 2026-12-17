@@ -1,0 +1,6 @@
+# --frontend: the React front end at /ui/, inside the platform's frame
+# (NexPatch/infra plan 045, D313: platform.front_end in app/main.py).
+[[pages]]
+path = "/ui"
+words = "frontend"
+layout = "page"

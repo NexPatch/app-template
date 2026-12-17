@@ -1,8 +1,11 @@
-{% extends "nexpatch/base.html" %}
+{#- The start page on the kit's "list" layout (app.toml [[pages]], plan 045):
+    the form that starts a job, then the jobs or why there are none. A job's
+    own page is the kit's job page (job.html). -#}
+{% extends "nexpatch/layouts/list.html" %}
 {% from "nexpatch/ui.html" import empty, error_summary, field, state_badge with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
-{% block content %}
-  <h1>{{ app_title }}</h1>
+{% block heading %}{{ app_title }}{% endblock %}
+{% block filters %}
   {% if user %}
     {{ error_summary(errors) }}
     <form method="post" action="/jobs" class="stack card" data-np-busy>
@@ -14,17 +17,16 @@
     <p>{{ say.signed_out }}</p>
   {% endif %}
   <h2>{{ say.jobs }}</h2>
-  {% if jobs %}
-    <table>
-      <tr><th>{{ say.started }}</th><th>{{ say.state }}</th><th>{{ say.by }}</th></tr>
-      {% for job in jobs %}
-        <tr>
-          <td><a href="/jobs/{{ job.id }}">{{ say.get("job_" ~ job.kind) or say.job }}, {{ job.created_at | when }}</a></td>
-          <td>{{ state_badge(job.state) }}</td><td>{{ job.created_by }}</td>
-        </tr>
-      {% endfor %}
-    </table>
-  {% else %}
-    {{ empty(say.no_jobs) }}
-  {% endif %}
 {% endblock %}
+{% block list %}
+  <table>
+    <tr><th>{{ say.started }}</th><th>{{ say.state }}</th><th>{{ say.by }}</th></tr>
+    {% for job in items %}
+      <tr>
+        <td><a href="/jobs/{{ job.id }}">{{ say.get("job_" ~ job.kind) or say.job }}, {{ job.created_at | when }}</a></td>
+        <td>{{ state_badge(job.state) }}</td><td>{{ job.created_by }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock %}
+{% block empty %}{{ empty(say.no_jobs) }}{% endblock %}

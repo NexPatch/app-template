@@ -44,12 +44,21 @@ packages. The Python standard library is fine. Some things that follow:
   refuses a colour value, a font by name, `@font-face`, an outside import,
   a corner of the app's own and a `<header>` of its own. A little vanilla
   JavaScript in `app/static/` where it really helps.
-- **One navigation.** No top bar of the app's own: an app with several
-  pages passes the kit's side bar to every page, `app_nav` (a list of
-  `design.NavGroup` of `design.NavItem`) and `nav_current` (the item's key)
-  in the template context; it is the same in every app. The page's
-  Content-Security-Policy allows only the app's own files: inline `<script>`
-  and `style="..."` attributes do not work. Put them in `app/static/`.
+- **One frame, declared pages** (NexPatch/infra plan 045). The top bar, the
+  Apps menu, the person's menu, the side bar and the footer are the
+  platform's, drawn by the kit (`nexpatch/base.html`); never a `<header>`,
+  `<footer>`, side bar or `app_nav` of the app's own. **Declare every page in
+  `app.toml`** (`[[pages]]`: `path`, `words`, `layout`, optional `group`,
+  `groups`, `nav = false`; `[nav] groups` for the side bar's headings): the
+  kit builds the side bar, marks the current page and writes each page's
+  `<title>` from them. **Add a page with `nexpatch-app page add /posts
+  --layout list --words posts --group work`**: it writes the entry, the
+  route, the page on its layout, the words and a test. Each page extends
+  one of the kit's five layouts, `nexpatch/layouts/page.html`, `list.html`,
+  `form.html`, `detail.html` or `job.html` (see "Pages and layouts" below).
+  The page's Content-Security-Policy allows only the app's own files: inline
+  `<script>` and `style="..."` attributes do not work. Put them in
+  `app/static/`.
 - Async tests: `@pytest.mark.anyio` (the kit sets `anyio_backend`).
 
 ## Start
@@ -169,10 +178,37 @@ don't copy or change it.
   which is not configured yet (infra#972) and fails such a step with that
   reason.
 
+## Pages and layouts
+
+The kit's layouts give every app the same anatomy (the kit's README, "The
+frame"). Fill their blocks; don't draw the parts yourself:
+
+| Layout | For | Blocks | Context |
+|---|---|---|---|
+| `page` | an overview, a text | `heading`, `action` (the one primary action), `body` | |
+| `list` | records, projects, jobs | `heading`, `action`, `filters`, `list`, `empty` | `items` (empty: the empty state), `empty_text`, `empty_href`, `empty_label` |
+| `form` | create and change | `heading`, `intro`, `fields`, `submit` | `errors`, `form_action`, `submit_label`, `submit_busy`, `cancel_url` |
+| `detail` | one record | `heading`, `state`, `facts` (`<dt>`/`<dd>`), `actions`, `history` | `state` |
+| `job` | work over 10 s | the kit's job page (`nexpatch/job.html`) | see the jobs template |
+
+`heading` defaults to the page's words from `[[pages]]`. A side bar entry
+that lists things known only at run time (a project's sub pages) comes from
+a function: `@platform.nav_children("/projects")` returning `(label, href)`
+pairs. `groups = ["admins"]` on a page only hides its link; the route still
+checks access (`platform.require_user`, the person's groups). `nexpatch-app
+check` warns (`UX S1`–`S5`) when a page route is not declared, a declared
+path has no route, a page's words lack German or English, a page does not
+extend its layout, or the app draws a frame of its own; from 2027-02-01
+these are errors.
+
 ## Option `--frontend`: a React front end
 
 If the app has `frontend/` (Vite and React), it is built into static files
-when the image is built and served at `/ui/`; there is no Node at run time.
+when the image is built and served at `/ui/` by `platform.front_end`, inside
+the platform's frame: the top bar, side bar and footer are drawn on the
+server and the front end mounts in `<div id="root">` (declared in `app.toml`
+as the page `/ui`). Never a header, footer or menu of the front end's own;
+there is no Node at run time.
 Use it only for screens that need it (previews, timelines, drag and drop);
 everything else stays a Jinja page. The front end talks to the app's own
 JSON routes (`fetch("/api/...")`); the same rules apply: no CDN, no outside

@@ -1,0 +1,7 @@
+# The web template's pages (NexPatch/infra plan 045, D311): `nexpatch-app new`
+# writes them into the app's app.toml, never as a file. The notes are the
+# example; add pages with `nexpatch-app page add /path --layout list --words key`.
+[[pages]]
+path = "/"
+words = "notes"
+layout = "list"

@@ -1,0 +1,6 @@
+# A briefing app's page (NexPatch/infra plan 045, D311): the Today page that
+# briefing.mount draws; its words are the briefing engine's.
+[[pages]]
+path = "/"
+words = "today"
+layout = "page"
