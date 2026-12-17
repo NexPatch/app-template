@@ -7,7 +7,10 @@ app.toml came with its environment (failing with the variable's name) and
 applies the migrations in ``migrations/``.
 
 The notes are the example: a table, a list and a form. Replace them with
-the app's own records.
+the app's own records. Pages follow NexPatch/app-kit ``contract/UX.md``: every
+word from ``say`` (``app/words.py``, German and English), times with
+``|when``, the kit's parts (``nexpatch/ui.html``), errors at the field with
+the input kept, and a page, never JSON, when something goes wrong.
 """
 
 from __future__ import annotations
@@ -21,14 +24,19 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from nexpatch_app import config as appconfig
-from nexpatch_app import db, design, platform
+from nexpatch_app import db, design, pages, platform
 from starlette.concurrency import run_in_threadpool
+
+from app.words import WORDS
 
 HERE = Path(__file__).resolve().parent
 CONFIG = appconfig.load(HERE.parent / "app.toml")
 log = logging.getLogger("app")
 
-templates = design.templates(HERE / "templates")
+# say (the words), |when and |day, and the kit's parts in every page.
+templates = design.templates(HERE / "templates", app_words=WORDS)
+# The same words in Python (for messages a route puts on a page).
+say = pages.Words(WORDS)
 
 
 def _migrate() -> None:
@@ -49,7 +57,8 @@ async def lifespan(_: FastAPI):
 SignedIn = Annotated[platform.User, Depends(platform.require_user)]
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-platform.setup(app, config=CONFIG)
+# words: a browser gets an error page in the person's language, never JSON.
+platform.setup(app, config=CONFIG, words=WORDS)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 # --frontend: the Vite app, built into app/ui/ with the image, served at /ui/.
 if (HERE / "ui").is_dir():
@@ -91,10 +100,8 @@ if (HERE / "ui").is_dir():
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
     """A page from ``app/templates``; every page knows the app's name, title and the user."""
-    context.setdefault("user", platform.current_user(request))
-    context.setdefault("app_name", platform.app_name())
     context.setdefault("app_title", CONFIG.title)
-    return templates.TemplateResponse(request, template, context, status_code=status_code)
+    return pages.render(templates, request, template, status_code, **context)
 
 
 def clean_note(text: str) -> str | None:
@@ -103,23 +110,31 @@ def clean_note(text: str) -> str | None:
     return text if 0 < len(text) <= 500 else None
 
 
+def recent_notes() -> list:
+    """The newest notes, or none when the app runs without a database."""
+    if not platform.has_database():
+        return []
+    with platform.connect() as conn:
+        return conn.execute(
+            "SELECT body, created_by, created_at FROM notes ORDER BY id DESC LIMIT 50"
+        ).fetchall()
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
-    notes = []
-    if platform.has_database():
-        with platform.connect() as conn:
-            notes = conn.execute(
-                "SELECT body, created_by, created_at FROM notes ORDER BY id DESC LIMIT 50"
-            ).fetchall()
-    return render(request, "index.html", notes=notes)
+    return render(request, "index.html", notes=recent_notes())
 
 
 @app.post("/notes")
 async def add_note(request: Request, user: SignedIn):
     form = await platform.read_form(request)
-    body = clean_note(form.get("body", ""))
+    typed = form.get("body", "")
+    body = clean_note(typed)
     if body is None:
-        return render(request, "index.html", 400, notes=[], error="A note has 1 to 500 characters.")
+        # The same page again: the list, the message at the field, the input kept.
+        notes = await run_in_threadpool(recent_notes)
+        errors = [("body", say.note_error)]
+        return render(request, "index.html", 400, notes=notes, body=typed, errors=errors)
 
     def insert() -> None:
         with platform.connect() as conn:

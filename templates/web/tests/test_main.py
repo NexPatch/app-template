@@ -4,8 +4,10 @@ import pytest
 from fastapi.testclient import TestClient
 from nexpatch_app import config as appconfig
 from nexpatch_app import platform
+from nexpatch_app.testing import assert_words_complete
 
 from app.main import CONFIG, app, clean_note
+from app.words import WORDS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -57,6 +59,33 @@ def test_home_without_sign_in(client):
     assert "anna" not in response.text
 
 
+def test_words_are_whole():
+    """German and English have the same words, and German says "Sie" (UX rule N4)."""
+    assert_words_complete(WORDS)
+
+
+def test_the_page_speaks_the_installations_language(client, signed_in, monkeypatch):
+    monkeypatch.setenv("NEXPATCH_LANGUAGE", "de")
+    page = client.get("/", headers=signed_in).text
+    assert 'lang="de"' in page
+    assert "Hallo, anna@nexpatch.ai" in page
+    assert "Notiz speichern" in page
+
+
+def test_an_empty_list_says_why(client):
+    """UX rule F6: without notes the page says so instead of showing nothing."""
+    assert "No notes yet" in client.get("/").text
+
+
+def test_a_lost_page_is_a_page_not_json(client):
+    """UX rule F4: a browser gets a page in words; a machine still gets JSON."""
+    response = client.get("/no-such-page", headers={"Accept": "text/html"})
+    assert response.status_code == 404
+    assert "text/html" in response.headers["content-type"]
+    assert "Not found" in response.text
+    assert client.get("/no-such-page").headers["content-type"].startswith("application/json")
+
+
 def test_names_are_escaped(client):
     response = client.get("/", headers={"X-Auth-Request-Email": "<script>x</script>"})
     assert "<script>x</script>" not in response.text
@@ -93,6 +122,20 @@ def test_clean_note():
 def test_a_note_needs_a_signed_in_person(client):
     response = client.post("/notes", data={"body": "hi"})
     assert response.status_code == 401
+
+
+def test_a_wrong_note_keeps_the_input(database_url, signed_in):
+    """UX rule F4: the message at the field and at the top, the input kept, the list still there."""
+    with TestClient(app) as client:
+        client.post("/notes", data={"body": "kept"}, headers=signed_in)
+        response = client.post("/notes", data={"body": "x" * 501}, headers=signed_in)
+        assert response.status_code == 400
+        page = response.text
+        assert "Write a note of 1 to 500 characters." in page
+        assert 'href="#f-body"' in page  # the summary links to the field
+        assert 'aria-invalid="true"' in page
+        assert "x" * 501 in page
+        assert "kept" in page
 
 
 def test_notes_are_saved_and_listed(database_url, signed_in):
