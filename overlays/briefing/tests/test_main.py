@@ -86,3 +86,16 @@ def test_a_card_reaches_the_page():
     answer = '{"title": "Alles ruhig", "summary": "Nichts **Dringendes**.", "items": []}'
     put = client.put(f"/_briefing/cards/{slot['id']}/{day}", headers=auth, json={"answer": answer})
     assert put.status_code == 200, put.text
+
+
+def test_a_persons_page_is_their_data(client):
+    """Contract 3 (D258): the platform asks for a person's records by e-mail."""
+    assert CONFIG.personal
+    client.get("/", headers=DEV)  # the visit notes whose page "anna" is
+    export = client.get("/_app/data/export", params={"user": DEV["X-Auth-Request-Email"]})
+    assert export.status_code == 200
+    assert {"table": "people", "person": "anna", "email": "anna@nexpatch.ai"} in export.json()[
+        "records"
+    ]
+    deleted = client.post("/_app/data/delete", params={"user": DEV["X-Auth-Request-Email"]})
+    assert deleted.status_code == 200 and deleted.json()["deleted"] >= 1

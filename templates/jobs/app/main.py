@@ -9,8 +9,9 @@ beating.
 
 The example: a form queues a job of kind ``example`` (``app/kinds.py``); its
 page is the kit's job page (``nexpatch/job.html``: the state in words, the
-steps, a failure in words with *Start again*, the files, the log), which
-people download behind the sign-in. Pages follow NexPatch/app-kit
+step that runs now, how long it usually takes, *Cancel job* while it works,
+a failure in words with *Start again*, the files, the log), which people
+download behind the sign-in. Pages follow NexPatch/app-kit
 ``contract/UX.md``: every word from ``say`` (``app/words.py``).
 """
 
@@ -148,7 +149,16 @@ def job_page(request: Request, job_id: UUID) -> HTMLResponse:
     job = _job_or_404(job_id)
     # The heading names the kind in words ("job_<kind>"); without one, the kit's "Job".
     title = say.get(f"job_{job.kind}")
-    return render(request, "job.html", job=job, files=jobs.files(job), job_title=title)
+    return render(
+        request,
+        "job.html",
+        job=job,
+        files=jobs.files(job),
+        job_title=title,
+        # UX rule F2: how long such a job usually takes, and Cancel while it works.
+        typical=jobs.typical(job.kind),
+        cancel_url=f"/jobs/{job.id}/cancel",
+    )
 
 
 @app.get("/jobs/{job_id}/files/{name}")
@@ -176,3 +186,12 @@ async def retry(request: Request, job_id: UUID, user: SignedIn) -> RedirectRespo
     if new_id is None:
         raise platform.PageError(409)
     return RedirectResponse(f"/jobs/{new_id}", status_code=303)
+
+
+@app.post("/jobs/{job_id}/cancel")
+async def cancel(request: Request, job_id: UUID, _: SignedIn) -> RedirectResponse:
+    """UX rule F2: a person stops a job. Queued: at once; running: before its next step."""
+    await platform.read_form(request)  # refuses a post from another site
+    if await run_in_threadpool(jobs.cancel, job_id) is None:
+        raise platform.PageError(409)
+    return RedirectResponse(f"/jobs/{job_id}", status_code=303)
