@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/NexPatch/app-template/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+
+### Neue Funktionen
+
+* new apps get room, our look and their agent inside (plan 051) ([#31](https://github.com/NexPatch/app-template/issues/31)) ([bb51728](https://github.com/NexPatch/app-template/commit/bb51728558fb734f8d0f276c3beca225caf9162a))
+
 ## [1.6.0](https://github.com/NexPatch/app-template/compare/v1.5.0...v1.6.0) (2026-12-18)
 
 
