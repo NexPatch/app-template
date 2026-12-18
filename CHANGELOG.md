@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/NexPatch/app-template/compare/v1.5.0...v1.6.0) (2026-12-18)
+
+
+### Neue Funktionen
+
+* new web and jobs apps start with an agent's face (plan 049) ([#27](https://github.com/NexPatch/app-template/issues/27)) ([6c895ee](https://github.com/NexPatch/app-template/commit/6c895eed57e4cc915506ace67bd232a9391bb6b6))
+
 ## [1.5.0](https://github.com/NexPatch/app-template/compare/v1.4.0...v1.5.0) (2026-12-17)
 
 
