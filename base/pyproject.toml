@@ -8,7 +8,7 @@ dependencies = [
     # its release: public, so CI and the Docker build fetch it without a token.
     # No placeholders in this file: uv.lock next to it must stay valid as it
     # is, because an app's first build (and Ada's offline sandbox) uses it.
-    "nexpatch-app[web] @ https://github.com/NexPatch/app-kit/releases/download/v1.16.0/nexpatch_app-1.16.0-py3-none-any.whl",
+    "nexpatch-app[web] @ https://github.com/NexPatch/app-kit/releases/download/v1.18.0/nexpatch_app-1.18.0-py3-none-any.whl",
     "fastapi>=0.168.0",
     "httpx>=0.29.0",
     "jinja2>=3.1.6",

@@ -72,7 +72,7 @@ stay valid as they are).
 Every `web` and `jobs` app starts with an agent's face (NexPatch/infra plan
 049, D345–D351): what agents bound to the app get besides its tools. A
 layer's `pages.toml` declares it next to the pages (`[agent]`, `[[views]]`,
-`[[provides]]`), and `nexpatch-app new` (app-kit 1.17.0 or newer) writes it
+`[[provides]]`), and `nexpatch-app new` (app-kit 1.18.0 or newer) writes it
 into the app's `app.toml`, each taken whole from the last layer that names
 it:
 
