@@ -23,7 +23,7 @@ concurrency:
 env:
   # The kit whose CLI builds the apps: the version base/pyproject.toml pins.
   KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.18.0/nexpatch_app-1.18.0-py3-none-any.whl
-  KIT_SHA256: b13bf665d69caeeedaee8dfc697dfa0288180daa8c83db31cfe4459160e79814
+  KIT_SHA256: 85f00c802ed36510e64a4d3b633b18ece75a1f235e77e44ecfde19a9eb368c95
 
 jobs:
   lint:
