@@ -122,6 +122,13 @@ def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
         assert about.href == started["href"]
         assert "anna" not in about.context
         assert about_job(str(uuid.uuid4())) is None
+        # The installation puts an agent into the app (NEXPATCH_AGENTS, apphost
+        # 0.23.0); without one the ask button and the panel stay away.
+        assert "Ask for changes" not in client.get(started["href"], headers=signed_in).text
+        monkeypatch.setenv(
+            "NEXPATCH_AGENTS",
+            '[{"slug": "lead", "name": "Lead", "role": "Agent", "portrait": null, "lead": true}]',
+        )
         page = client.get(started["href"], headers=signed_in).text
         assert "Ask for changes" in page
         assert f"job:{started['job']}" in page

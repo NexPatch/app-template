@@ -20,7 +20,7 @@ def test_the_look_in_app_toml():
     only how dense it is and, once it knows one, its picture; the template names
     none, so the glow stays."""
     assert CONFIG.look.density == "comfortable"
-    assert CONFIG.look.artwork is None
+    assert not CONFIG.look.artwork  # none named: the band shows the glow
     assert CONFIG.pages[0].icon == "notebook-pen"
 
 
