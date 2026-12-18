@@ -1,14 +1,13 @@
-{#- A job's page on the kit's "workspace" layout (app.toml [[pages]], plan 051,
-    D366, D368): the kit's job (the state in words, the steps, Cancel, a
-    failure with "Start again", the files, the log) as the work, beside the
-    agent panel that the layout draws. The app adds what the job made, the
-    approval, and "Ask for changes", which hands the job to the agent
-    (about_job in app/main.py tells the agent what the job is). -#}
-{% extends "nexpatch/layouts/workspace.html" %}
-{% from "nexpatch/ui.html" import ask_button, decision with context %}
-{% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
-{% block work %}
-  {% include "nexpatch/job_body.html" %}
+{#- The kit's job page (nexpatch/job.html) on the "workspace" layout (app.toml
+    [[pages]], plan 051, D366, D368): the state in words, the steps, a failure
+    in words with "Start again", the files and the log as the work, beside the
+    agent panel. The app adds what the job made (block result) with "Ask for
+    changes", which hands the job to the agent (about_job in app/main.py tells
+    the agent what the job is), and the approval (block decision). -#}
+{% extends "nexpatch/job.html" %}
+{% from "nexpatch/ui.html" import agent_panel, ask_button, decision with context %}
+{% block job_head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
+{% block result %}
   {%- set result = "result.txt" %}
   {% if job.state in ("done", "needs_review") and result in files %}
     <section class="card" id="result">
@@ -17,7 +16,10 @@
       {% if user %}{{ ask_button("job:" ~ job.id, say.ask_changes) }}{% endif %}
     </section>
   {% endif %}
+{% endblock %}
+{% block decision %}
   {% if job.state == "needs_review" and user %}
     {{ decision("/jobs/" ~ job.id ~ "/approve", say.approve_job, say.approve_effect, busy=say.approving) }}
   {% endif %}
 {% endblock %}
+{% block panel %}{{ agent_panel() }}{% endblock %}

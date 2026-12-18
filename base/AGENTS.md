@@ -275,7 +275,7 @@ frame"). Fill their blocks; don't draw the parts yourself:
 | `detail` | one record | `heading`, `state`, `facts` (`<dt>`/`<dd>`), `actions`, `history` | `state` |
 | `job` | work over 10 s | the kit's job page (`nexpatch/job.html`) | see the jobs template |
 | `gallery` | templates, a library, pictures, videos | `heading`, `action`, `cards` (posters in a grid), `empty` | `items` |
-| `workspace` | where a person and the agent work on one thing | `heading`, `action`, `work` (beside the agent panel the kit draws) | the jobs template's job page |
+| `workspace` | where a person and the agent work on one thing | `heading`, `work`, `panel` (`agent_panel()` from `nexpatch/ui.html`); a job's page extends the kit's `nexpatch/job.html`, which sits on it (`result`, `decision`, `panel`) | see the jobs template's `job.html` |
 
 `heading` defaults to the page's words from `[[pages]]`. A side bar entry
 that lists things known only at run time (a project's sub pages) comes from
