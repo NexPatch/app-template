@@ -104,8 +104,45 @@ platform.job_tool("start_example", "Start an example job; answers at once with t
 @platform.job_result
 def example_result(job: jobs.Job) -> dict:
     """What job_status adds to a finished job's result: the text, for the view."""
+    text = result_text(job)
+    return {"text": text} if text else {}
+
+
+def result_text(job: jobs.Job) -> str:
+    """The text the example job wrote, or "" before it has written it."""
     result = job.folder / "result.txt"
-    return {"text": result.read_text(encoding="utf-8")[:2000]} if result.is_file() else {}
+    return result.read_text(encoding="utf-8")[:2000] if result.is_file() else ""
+
+
+# --- the agent inside the app (plan 051) -------------------------------------------
+# app.toml [agent] panel = true: on the overview and on a job's page (layout
+# "workspace") the kit draws the agent the installation put in the app
+# (site.toml [[apps.app]] agents, the lead first; platform.agents()), what it
+# does now, what waits for a person, and Ask. Without "agents" in needs and
+# that grant the panel stays empty. Never name an agent here: the
+# installation chooses them (D367).
+#
+# "Ask for changes" on a job's page (ask_button in app/templates/job.html)
+# hands the job to the agent. This hook tells the agent what "job:<id>" is:
+# plain text that everyone who opens the app may read, since the thread is the
+# app's (D350). The job's kind, state and result, never who started it. What
+# the agent then changes goes through the app's own tools (start_example), and
+# a person approves the result here.
+
+
+@platform.agent_about("job")
+def about_job(item_id: str) -> platform.About | None:
+    """What the agent is told about a job, or None for one that does not exist."""
+    try:
+        job = jobs.get(UUID(item_id))
+    except ValueError:
+        return None
+    if job is None:
+        return None
+    title = say.get(f"job_{job.kind}") or say.job
+    text = result_text(job)
+    context = f"{title} ({job.state}). " + (f"Its result:\n{text}" if text else "No result yet.")
+    return platform.About(title=title, context=context, href=f"/jobs/{job.id}")
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:

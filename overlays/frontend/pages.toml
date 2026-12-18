@@ -4,3 +4,4 @@
 path = "/ui"
 words = "frontend"
 layout = "page"
+icon = "app-window"

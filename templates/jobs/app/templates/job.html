@@ -1,8 +1,12 @@
-{#- The kit's job page (nexpatch/job.html): the state in words, the steps, a
-    failure in words with "Start again", the files and the log. The app adds
-    what the job made (block result) and the approval (block decision). -#}
+{#- The kit's job page (nexpatch/job.html) on the "workspace" layout (app.toml
+    [[pages]], plan 051, D366, D368): the state in words, the steps, a failure
+    in words with "Start again", the files and the log as the work, beside the
+    agent panel. The app adds what the job made (block result) with "Ask for
+    changes", which hands the job to the agent (about_job in app/main.py tells
+    the agent what the job is), and the approval (block decision). -#}
 {% extends "nexpatch/job.html" %}
 {% from "nexpatch/ui.html" import decision with context %}
+{% from "nexpatch/agent.html" import ask_button with context %}
 {% block job_head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block result %}
   {%- set result = "result.txt" %}
@@ -10,6 +14,7 @@
     <section class="card" id="result">
       <p>{{ say.result_ready.format(name=result) }}</p>
       <p><a class="button secondary" href="/jobs/{{ job.id }}/files/{{ result }}">{{ result }}</a></p>
+      {% if user %}{{ ask_button("job:" ~ job.id, say.ask_changes) }}{% endif %}
     </section>
   {% endif %}
 {% endblock %}

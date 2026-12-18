@@ -38,8 +38,8 @@ jobs:
       contents: write
     env:
       TAG: ${{ needs.release-please.outputs.tag_name }}
-      KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.18.0/nexpatch_app-1.18.0-py3-none-any.whl
-      KIT_SHA256: 85f00c802ed36510e64a4d3b633b18ece75a1f235e77e44ecfde19a9eb368c95
+      KIT_WHEEL: https://github.com/NexPatch/app-kit/releases/download/v1.19.0/nexpatch_app-1.19.0-py3-none-any.whl
+      KIT_SHA256: 40a97200181c8719e813073d334cdde8d2c0866cba3b60ac9268269ae7a41c0b
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:

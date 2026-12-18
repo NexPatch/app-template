@@ -46,7 +46,7 @@ COPY app ./app
 COPY --from=frontend /srv/app/app/ui ./app/ui
 COPY migrations ./migrations
 ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS APP_CONTRACT APP_ID APP_OWNER APP_KIND APP_DESIGN APP_TEMPLATE \
-    APP_TIER APP_REVIEW_BY APP_PERSONAL APP_PROVIDES APP_AGENT APP_VIEWS
+    APP_TIER APP_REVIEW_BY APP_PERSONAL APP_PROVIDES APP_AGENT APP_VIEWS APP_LOOK
 # Build arguments are in RUN's environment: the kit compares them to app.toml.
 RUN /opt/venv/bin/python -m nexpatch_app.config --check \
  && /opt/venv/bin/python -m compileall -q app \
@@ -55,7 +55,7 @@ RUN /opt/venv/bin/python -m nexpatch_app.config --check \
 # --- the image ---------------------------------------------------------------
 FROM base
 ARG APP_NAME APP_PORT APP_HEALTH APP_NEEDS APP_CONTRACT APP_ID APP_OWNER APP_KIND APP_DESIGN APP_TEMPLATE \
-    APP_TIER APP_REVIEW_BY APP_PERSONAL APP_PROVIDES APP_AGENT APP_VIEWS
+    APP_TIER APP_REVIEW_BY APP_PERSONAL APP_PROVIDES APP_AGENT APP_VIEWS APP_LOOK
 ARG VERSION=0.0.0
 ARG REVISION=unknown
 ARG SOURCE=
@@ -89,6 +89,7 @@ LABEL ai.nexpatch.app.name="$APP_NAME" \
       ai.nexpatch.app.personal="$APP_PERSONAL" \
       ai.nexpatch.app.provides="$APP_PROVIDES" \
       ai.nexpatch.app.agent="$APP_AGENT" \
+      ai.nexpatch.app.look="$APP_LOOK" \
       ai.nexpatch.app.views="$APP_VIEWS" \
       org.opencontainers.image.title="$APP_NAME" \
       org.opencontainers.image.source="$SOURCE" \
