@@ -20,6 +20,7 @@ WORDS = {
         "save_note": "Save note",
         "saving": "Saving …",
         "notes": "Notes",
+        "notes_intro": "Everyone who opens the app sees them, the newest first.",
         "no_notes": "No notes yet. The first one you save shows here.",
         "note_by": "{who}, {when}",
         # The agent's face (plan 049): the state's one line.
@@ -39,6 +40,7 @@ WORDS = {
         "save_note": "Notiz speichern",
         "saving": "Wird gespeichert …",
         "notes": "Notizen",
+        "notes_intro": "Alle, die die App öffnen, sehen sie, die neuesten zuerst.",
         "no_notes": "Noch keine Notizen. Die erste, die Sie speichern, erscheint hier.",
         "note_by": "{who}, {when}",
         # The agent's face (plan 049): the state's one line.

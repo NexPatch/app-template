@@ -15,6 +15,15 @@ def test_the_face_in_app_toml():
     assert CONFIG.view_names == ("state",)
 
 
+def test_the_look_in_app_toml():
+    """The kit draws the look (NexPatch/infra plan 051, D365, D367): the app names
+    only how dense it is and, once it knows one, its picture; the template names
+    none, so the glow stays."""
+    assert CONFIG.look.density == "comfortable"
+    assert CONFIG.look.artwork is None
+    assert CONFIG.pages[0].icon == "notebook-pen"
+
+
 def test_agent_describes_the_face(client):
     face = client.get("/_app/agent").json()
     assert (face["app"], face["state"], face["guide"]) == (CONFIG.id, True, True)

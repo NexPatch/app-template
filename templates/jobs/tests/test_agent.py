@@ -78,3 +78,50 @@ def test_an_agent_starts_a_job_and_follows_it(database_url, data_dir, monkeypatc
         assert "result.txt" in status["result"]["files"]
         state = client.get("/_app/state").json()
         assert state["attention"] == []
+
+
+# --- the agent inside the app (NexPatch/infra plan 051) -------------------------
+
+
+def test_the_agent_inside_in_app_toml():
+    """The panel needs the state; a job's page is a workspace (D366, D368, D370)."""
+    assert CONFIG.agent.panel is True
+    assert CONFIG.agent.state is True
+    layouts = {p.path: p.layout for p in CONFIG.pages}
+    assert (layouts["/"], layouts["/jobs/{job_id}"]) == ("list", "workspace")
+    assert CONFIG.look.density == "comfortable"
+
+
+def test_about_an_unknown_job_is_nothing():
+    from app.main import about_job
+
+    assert about_job("not-a-job") is None
+
+
+def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
+    database_url, data_dir, signed_in, monkeypatch
+):
+    """The button "Ask for changes" hands the job to the agent: its kind, state
+    and result in plain text, never who started it (everyone in the app sees the
+    thread, D350). Without agents granted, the page still draws (the panel stays
+    empty)."""
+    from nexpatch_app.jobs import worker
+
+    from app.main import about_job
+
+    monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
+    with TestClient(app) as client:  # start-up: migrations and the worker
+        started = client.post(
+            "/_app/tools/start_example", json={"text": "hello"}, headers=AGENT
+        ).json()
+        job = wait_until_done(uuid.UUID(started["job"]))
+        assert job.state == "done", job.log
+        about = about_job(started["job"])
+        assert about.title == "Example job"
+        assert "HELLO" in about.context
+        assert about.href == started["href"]
+        assert "anna" not in about.context
+        assert about_job(str(uuid.uuid4())) is None
+        page = client.get(started["href"], headers=signed_in).text
+        assert "Ask for changes" in page
+        assert f"job:{started['job']}" in page

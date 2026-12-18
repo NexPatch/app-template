@@ -1,20 +1,35 @@
 # The jobs template's pages, over web's (NexPatch/infra plan 045, D311): the
-# start page lists the jobs; a job's own page is reached from it.
+# start page lists the jobs; a job's own page is reached from it. [look] stays
+# web's.
 [[pages]]
 path = "/"
 words = "jobs"
 layout = "list"
+icon = "list-checks"
 
+# A job's page is where a person and the agent work on one thing: the kit's
+# job (steps, Cancel, Start again, files) beside the agent panel (plan 051,
+# D366, D368).
 [[pages]]
 path = "/jobs/{job_id}"
 words = "job"
-layout = "job"
+layout = "workspace"
 nav = false
 
-# The agent's face (NexPatch/infra plan 049), over web's: [agent] stays web's
-# (state and agent.md; this template's agent.md replaces web's), the views and
-# tools below replace web's whole. The view `job` follows a job in the chat
-# (it must be named job); `state` draws the jobs' state.
+# The agent's face (NexPatch/infra plan 049) and the agent inside the app (plan
+# 051), over web's: state and agent.md as web's (this template's agent.md
+# replaces web's), and panel: on the overview and on a workspace page the kit
+# draws the agent the installation put in the app (site.toml [[apps.app]]
+# agents, the lead first): its face, what it does now, what waits for a
+# person, and Ask. It needs state; without "agents" in needs and that grant
+# it stays empty. The views and tools below replace web's whole. The view
+# `job` follows a job in the chat (it must be named job); `state` draws the
+# jobs' state.
+[agent]
+state = true
+guide = "agent.md"
+panel = true
+
 [[views]]
 name = "state"
 layout = "state"

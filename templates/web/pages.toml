@@ -1,10 +1,23 @@
 # The web template's pages (NexPatch/infra plan 045, D311): `nexpatch-app new`
 # writes them into the app's app.toml, never as a file. The notes are the
 # example; add pages with `nexpatch-app page add /path --layout list --words key`.
+# The layout follows the page's purpose (plan 051, D366): records are a list;
+# a gallery for templates or media, a workspace where a person and the agent
+# work on one thing. icon: the page's line icon, drawn by the kit in a tile.
 [[pages]]
 path = "/"
 words = "notes"
 layout = "list"
+icon = "notebook-pen"
+
+# The look (plan 051, D365, D367): the kit draws it from the installation's
+# brand; the app says only which picture and how dense. density: comfortable,
+# or compact for tables of many rows. artwork: a key of the installation's
+# [[brand.artwork]], the picture at the top of the overview. A template cannot
+# know an installation's pictures, so it names none and the glow stays: add
+# the key once the app knows its picture.
+[look]
+density = "comfortable"
 
 # The agent's face (NexPatch/infra plan 049): what an agent bound to the app
 # gets besides its tools. `nexpatch-app new` writes it into app.toml too.

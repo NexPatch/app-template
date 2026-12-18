@@ -28,6 +28,9 @@ WORDS = {
         "started": "Started",
         "by": "By",
         "state": "State",
+        # The look and the agent inside the app (plan 051).
+        "jobs_intro": "What waits for you comes first.",
+        "ask_changes": "Ask for changes",
     },
     "de": {
         # --frontend: the React page's link and title (app.toml [[pages]] "/ui").
@@ -50,5 +53,8 @@ WORDS = {
         "started": "Gestartet",
         "by": "Von",
         "state": "Status",
+        # The look and the agent inside the app (plan 051).
+        "jobs_intro": "Was auf Sie wartet, steht oben.",
+        "ask_changes": "Änderungen anfragen",
     },
 }
