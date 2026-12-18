@@ -5,3 +5,16 @@
 path = "/"
 words = "notes"
 layout = "list"
+
+# The agent's face (NexPatch/infra plan 049): what an agent bound to the app
+# gets besides its tools. `nexpatch-app new` writes it into app.toml too.
+# state: GET /_app/state and the tool `state` (@platform.state in app/main.py);
+# guide: agent.md, whose short part every agent reads and whose long part is
+# the tool `guide`. The view `state` draws the state in the chat.
+[agent]
+state = true
+guide = "agent.md"
+
+[[views]]
+name = "state"
+layout = "state"

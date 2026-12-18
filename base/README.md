@@ -47,6 +47,18 @@ answer = await platform.run_agent("Nora", question, user=user.display)
 return answer.output  # answer.conversation continues the chat
 ```
 
+## Its agent's face
+
+Agents use the app through the platform's relay (NexPatch/infra plan 049):
+`[agent]` in `app.toml` gives them its **state** (`GET /_app/state`, the
+tool `state`: what waits, what needs a person, no personal data) and its
+**guide** (`agent.md`: the short part goes with the tools, the long part is
+the tool `guide`); every `[[provides]]` tool says its `effect` (`read`,
+`change` or `outside`, which waits for a person); long work is a job; and
+`[[views]]` are what the chat draws with an answer. Which agents use the app
+is set in site.toml: `[[apps.app]] used_by = ["Iris"]`. See
+[AGENTS.md](AGENTS.md), "The agent's face".
+
 ## Run it locally
 
 ```bash

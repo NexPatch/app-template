@@ -28,6 +28,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from nexpatch_app import config as appconfig
 from nexpatch_app import db, design, jobs, pages, platform
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.kinds import KINDS
@@ -75,38 +76,36 @@ if (HERE / "ui").is_dir():
     platform.front_end(app, "/ui", HERE / "ui", templates=templates)
 
 
-# --- tools for other apps (contract 3) -----------------------------------------
-# An exact, typed interface other apps and agents may call through the relay
-# (NexPatch/app-kit contract/CONTRACT.md, "Provided tools"). Disabled: the app
-# provides nothing until both the function and its [[provides]] entry in
-# app.toml are there (`nexpatch-app check --live` and apphost compare them). To
-# offer one: uncomment it (the import goes up to the others), adapt it, and add
-# to app.toml:
+# --- the agent's face (plan 049) ---------------------------------------------------
+# An agent bound to the app starts the same work as the form: the tool
+# `start_example` (app.toml [[provides]] with job = "example") checks the input,
+# queues the job and answers at once with the job and its page; the chat draws
+# the view `job`, which follows it with the kit's tool `job_status` until it
+# ends, then shows its result. The kit also serves `job_cancel` and, from the
+# jobs, `state` (what waits for review, what runs, what failed): no code here.
+# agent.md is the agent's guide. Who started a job is the person the call is
+# for, else the calling agent.
 #
-#   [[provides]]
-#   name = "recent_jobs"
-#   description = "The newest jobs and their state"
-#
-# from pydantic import BaseModel
-#
-#
-# class JobsIn(BaseModel):
-#     limit: int = 20
-#
-#
-# class JobsOut(BaseModel):
-#     jobs: list[str]
-#
-#
-# @platform.tool("recent_jobs", "The newest jobs and their state")
-# def recent_jobs(data: JobsIn, call: platform.ToolCall) -> JobsOut:
-#     # call.caller: the calling app or agent:<name>; call.email: for whom
-#     with platform.connect() as conn:
-#         rows = conn.execute(
-#             "SELECT kind || ': ' || state FROM jobs ORDER BY created_at DESC LIMIT %s",
-#             (data.limit,),
-#         ).fetchall()
-#     return JobsOut(jobs=[row[0] for row in rows])
+# effect (app.toml) says what a call does: "read" (nothing changes), "change"
+# (the app's own data, which the app can undo) or "outside" (something leaves
+# our systems: a mail, a post, a file in Drive). An agent's call to an
+# "outside" tool, or to one that does not say, waits for a person. A job that
+# makes something to publish stops at needs_review (review=True in
+# app/kinds.py) and a person approves it in the app.
+
+
+class ExampleIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000, description="The text to write in capitals")
+
+
+platform.job_tool("start_example", "Start an example job; answers at once with the job", ExampleIn)
+
+
+@platform.job_result
+def example_result(job: jobs.Job) -> dict:
+    """What job_status adds to a finished job's result: the text, for the view."""
+    result = job.folder / "result.txt"
+    return {"text": result.read_text(encoding="utf-8")[:2000]} if result.is_file() else {}
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:

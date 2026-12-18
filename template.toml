@@ -8,7 +8,9 @@ format = 1
 # Set by release-please at each release (the release tarball carries it).
 version = "1.5.0"
 # The contract `nexpatch-app new` writes for these templates (app-kit 1.5.0 or
-# newer; an older kit ignores this and writes contract 2).
+# newer; an older kit ignores this and writes contract 2). The agent's face in
+# a layer's pages.toml (plan 049) needs app-kit 1.17.0 or newer to reach
+# app.toml; an older kit leaves it out, and the app's tests/test_agent.py fail.
 contract = 3
 
 # A page: forms, landing and info pages. An AgenticOS page, never apphost (D250).

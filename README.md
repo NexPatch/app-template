@@ -67,6 +67,25 @@ A file `dot-x` becomes `.x`; `@@NAME@@`, `@@ID@@`, `@@OWNER@@`, `@@TITLE@@`,
 (never in `pyproject.toml`, `uv.lock` or `package-lock.json`: the locks must
 stay valid as they are).
 
+## The agent's face
+
+Every `web` and `jobs` app starts with an agent's face (NexPatch/infra plan
+049, D345–D351): what agents bound to the app get besides its tools. A
+layer's `pages.toml` declares it next to the pages (`[agent]`, `[[views]]`,
+`[[provides]]`), and `nexpatch-app new` (app-kit 1.17.0 or newer) writes it
+into the app's `app.toml`, each taken whole from the last layer that names
+it:
+
+| Template | `[agent]` | Views | Tools | In the code |
+|---|---|---|---|---|
+| `web` | state, guide | `state` | none (an example with `effect` is commented out) | `@platform.state` counts the notes |
+| `jobs` | state, guide | `state`, `job` | `start_example` (`effect = "change"`, a job) | `platform.job_tool`, `@platform.job_result`; the state comes from the jobs |
+| `web --briefing` | guide | none | none | none yet |
+
+`agent.md` is the guide (short part for every agent, long part as the tool
+`guide`); `tests/test_agent.py` keeps the three in step, and `check --live`
+in CI checks the running app's `/_app/agent`, state, tools and views.
+
 ## The `jobs` template
 
 A route queues a job (`jobs.create(kind, input, created_by)`); the worker,

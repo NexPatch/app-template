@@ -148,8 +148,10 @@ def test_notes_are_saved_and_listed(database_url, signed_in):
         assert "&lt;b&gt;first&lt;/b&gt;" in page
 
 
-def test_provides_no_tools_by_default(client):
-    """Contract 3: /_app/tools answers, and lists what app.toml's [[provides]] names."""
+def test_lists_the_tools_app_toml_provides(client):
+    """Contract 3: /_app/tools answers, and lists what app.toml's [[provides]] names
+    and the kit's own tools for agents (reserved, plan 049: tests/test_agent.py)."""
     listing = client.get("/_app/tools").json()
     assert listing["contract"] == 3
-    assert [t["name"] for t in listing["tools"]] == list(CONFIG.tool_names)
+    own = [t["name"] for t in listing["tools"] if not t.get("reserved")]
+    assert own == list(CONFIG.tool_names)
