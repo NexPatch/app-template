@@ -1,7 +1,8 @@
 {#- The start page on the kit's "list" layout (app.toml [[pages]], plan 045):
-    the heading, the form to add a note, the notes or why there are none. -#}
+    the heading, the form to add a note, the notes under the style guide's
+    section header (plan 051), or why there are none. -#}
 {% extends "nexpatch/layouts/list.html" %}
-{% from "nexpatch/ui.html" import empty, error_summary, field with context %}
+{% from "nexpatch/ui.html" import empty, error_summary, field, section_head with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block heading %}{{ say.hello_name.format(name=user.display) if user else say.hello }}{% endblock %}
 {% block filters %}
@@ -15,7 +16,7 @@
   {% else %}
     <p>{{ say.signed_out }}</p>
   {% endif %}
-  <h2>{{ say.notes }}</h2>
+  {{ section_head(say.notes, say.notes_intro) }}
 {% endblock %}
 {% block list %}
   <ul class="list">

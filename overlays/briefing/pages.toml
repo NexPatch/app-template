@@ -10,6 +10,7 @@ views = []
 path = "/"
 words = "today"
 layout = "page"
+icon = "sun"
 
 [agent]
 guide = "agent.md"

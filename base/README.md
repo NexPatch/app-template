@@ -39,11 +39,13 @@ with a `@platform.tool` function each (an example is commented out in
 
 `needs` are any of `database`, `volume`, `model` and `agents`. With
 `agents`, the app asks AgenticOS agents through the platform's relay, with
-their knowledge and tools and without a key of its own. The agents must be
-named in the app's `[[apps.app]] agents = ["Nora"]` in site.toml:
+their knowledge and tools and without a key of its own. The installation
+names them in the app's `[[apps.app]] agents = [...]` in site.toml, the lead
+first; the app never names one in its code (NexPatch/infra plan 051, D367):
 
 ```python
-answer = await platform.run_agent("Nora", question, user=user.display)
+lead = platform.agents()[0]  # the agents the installation put in the app, lead first
+answer = await platform.run_agent(lead.name, question, user=user.display)
 return answer.output  # answer.conversation continues the chat
 ```
 
@@ -56,8 +58,20 @@ tool `state`: what waits, what needs a person, no personal data) and its
 the tool `guide`); every `[[provides]]` tool says its `effect` (`read`,
 `change` or `outside`, which waits for a person); long work is a job; and
 `[[views]]` are what the chat draws with an answer. Which agents use the app
-is set in site.toml: `[[apps.app]] used_by = ["Iris"]`. See
+is set in site.toml: `[[apps.app]] used_by = [...]`. See
 [AGENTS.md](AGENTS.md), "The agent's face".
+
+## Its look and its agent inside
+
+The kit draws the app in the company's look (NexPatch/infra plan 051,
+D364–D370): the whole window up to a wide limit, each page on the layout of
+its purpose (`gallery` for templates and media, `workspace` where a person
+and the agent work on one thing), the style guide's section header, icon
+tiles and the installation's artwork. `app.toml` says only `[look]`
+(`artwork`, `density`) and each page's `layout` and `icon`. With `[agent]
+panel = true` the kit shows the app's lead agent on the overview and on
+`workspace` pages: its face, what it does now, what waits for a person, and
+Ask. See [AGENTS.md](AGENTS.md), "Room, the look and the agent inside".
 
 ## Run it locally
 

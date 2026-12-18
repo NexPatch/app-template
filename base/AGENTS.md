@@ -54,8 +54,9 @@ packages. The Python standard library is fine. Some things that follow:
   `<title>` from them. **Add a page with `nexpatch-app page add /posts
   --layout list --words posts --group work`**: it writes the entry, the
   route, the page on its layout, the words and a test. Each page extends
-  one of the kit's five layouts, `nexpatch/layouts/page.html`, `list.html`,
-  `form.html`, `detail.html` or `job.html` (see "Pages and layouts" below).
+  one of the kit's layouts, `nexpatch/layouts/page.html`, `list.html`,
+  `form.html`, `detail.html`, `job.html`, `gallery.html` or `workspace.html`
+  (see "Pages and layouts" below).
   The page's Content-Security-Policy allows only the app's own files: inline
   `<script>` and `style="..."` attributes do not work. Put them in
   `app/static/`.
@@ -124,10 +125,14 @@ already gives the app `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`
 - **The model:** `await platform.llm_chat([{"role": "user", "content": "..."}])`
   returns the answer as text, or raises `platform.ModelError`; show a short
   message to the person then. Keep prompts short; the model is shared.
-- **Agents:** `await platform.run_agent("Nora", question, user=user.display)`
-  asks an AgenticOS agent and waits for its answer (`answer.output`), with
-  the agent's own knowledge and tools; it raises `platform.AgentError`
-  (`.status` 403: that agent is not granted to this app). Pass `user` from
+- **Agents:** `platform.agents()` lists the agents the installation put in
+  the app (site.toml `[[apps.app]] agents`), the lead first: `name`,
+  `slug`, `role`, `portrait`. **Never name one in code, words or tests**
+  (NexPatch/infra plan 051, D367): the installation chooses them.
+  `await platform.run_agent(lead.name, question, user=user.display)` asks
+  one and waits for its answer (`answer.output`), with the agent's own
+  knowledge and tools; it raises `platform.AgentError` (`.status` 403: that
+  agent is not granted to this app). Pass `user` from
   `platform.current_user`, and `conversation=answer.conversation` to go on
   in the same chat. Use an agent when the app needs what the agent knows or
   can do; use the model for plain text work.
@@ -191,6 +196,44 @@ Test it in `tests/test_agent.py` (the kit's `testing.render_view` draws a
 view as the chat does). Which agents use the app is a person's decision in
 site.toml (`used_by`), not the app's.
 
+## Room, the look and the agent inside
+
+The agent's face brings the app into the chat; this brings the agent and the
+company's look into the app (NexPatch/infra plan 051, D364–D370). The kit
+draws all of it; `app.toml` only declares:
+
+- **Room** (D364, D366). The frame is the whole window up to the kit's cap,
+  the same in every app; never size it (S7). Each page's layout follows its
+  purpose (see "Pages and layouts"): records on `list`, a form on `form`,
+  templates, pictures or videos on `gallery`, the work a person shares with
+  the agent on `workspace`. Parts side by side go in `<div
+  class="np-grid">`; a section starts with `section_head(title, text)`.
+- **The look** (D365). `[look] density = "comfortable"` (or `"compact"`
+  for tables of many rows) and, once the app knows its picture, `artwork =
+  "<key>"`: one of the installation's `[[brand.artwork]]`, shown under
+  glass at the top of the overview with its credit. `icon = "<name>"` on a
+  `[[pages]]` entry puts the page's line icon in a tile. No picture, colour
+  or font of the app's own, and nothing decorative moves (L6).
+- **The agent panel** (D368). `[agent] panel = true` (it needs `state =
+  true`) shows, on the overview and on `workspace` pages, the lead agent's
+  face, name and role, what it does now (from the app's jobs), what waits
+  for a person, and an Ask box. The app needs `"agents"` in `needs` and the
+  installation's grant; without them the panel stays empty.
+- **Ask on the work.** `ask_button("<kind>:<id>", say.ask_changes)` from
+  `nexpatch/ui.html` on an item hands it to the agent. A hook tells the
+  agent what the item is: `@platform.agent_about("<kind>")` on a function
+  that takes the id and returns `platform.About(title, context, href)`, or
+  `None` when there is no such item (the `jobs` template's `about_job`).
+  The context is plain text that everyone in the app may read: the thread
+  is the app's (D350), so no personal data and no secrets. What the agent
+  changes goes through the app's own tools, and its answer is a draft a
+  person accepts.
+
+`nexpatch-app check` warns (D370; errors from 2027-02-01) when a `gallery`
+or `workspace` page does not fill its blocks, `panel` comes without
+`state`, or (`check --live`) `artwork` names a picture the installation
+does not have.
+
 ## Template `jobs`: slow work, files, several steps
 
 If the app has `app/kinds.py`, work that takes longer than a page load runs
@@ -231,6 +274,8 @@ frame"). Fill their blocks; don't draw the parts yourself:
 | `form` | create and change | `heading`, `intro`, `fields`, `submit` | `errors`, `form_action`, `submit_label`, `submit_busy`, `cancel_url` |
 | `detail` | one record | `heading`, `state`, `facts` (`<dt>`/`<dd>`), `actions`, `history` | `state` |
 | `job` | work over 10 s | the kit's job page (`nexpatch/job.html`) | see the jobs template |
+| `gallery` | templates, a library, pictures, videos | `heading`, `action`, `cards` (posters in a grid), `empty` | `items` |
+| `workspace` | where a person and the agent work on one thing | `heading`, `work`, `panel` (`agent_panel()` from `nexpatch/ui.html`); a job's page extends the kit's `nexpatch/job.html`, which sits on it (`result`, `decision`, `panel`) | see the jobs template's `job.html` |
 
 `heading` defaults to the page's words from `[[pages]]`. A side bar entry
 that lists things known only at run time (a project's sub pages) comes from

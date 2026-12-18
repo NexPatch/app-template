@@ -2,7 +2,7 @@
     the form that starts a job, then the jobs or why there are none. A job's
     own page is the kit's job page (job.html). -#}
 {% extends "nexpatch/layouts/list.html" %}
-{% from "nexpatch/ui.html" import empty, error_summary, field, state_badge with context %}
+{% from "nexpatch/ui.html" import empty, error_summary, field, section_head, state_badge with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block heading %}{{ app_title }}{% endblock %}
 {% block filters %}
@@ -16,7 +16,7 @@
   {% else %}
     <p>{{ say.signed_out }}</p>
   {% endif %}
-  <h2>{{ say.jobs }}</h2>
+  {{ section_head(say.jobs, say.jobs_intro) }}
 {% endblock %}
 {% block list %}
   <table>
