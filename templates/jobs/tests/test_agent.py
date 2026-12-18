@@ -1,0 +1,80 @@
+"""The agent's face (NexPatch/infra plan 049): an agent starts the same work
+as the form with the tool `start_example`, and the chat follows the job with
+the view `job`. The kit serves the job tools and the state from the jobs;
+these tests keep app.toml, agent.md and app/main.py in step. Change them with
+the app."""
+
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from nexpatch_app.testing import render_view
+
+from app.main import CONFIG, app
+from tests.test_jobs import wait_until_done
+
+AGENT = {"X-NexPatch-Caller": "agent:iris", "X-Forwarded-Email": "anna@nexpatch.ai"}
+
+
+@pytest.fixture
+def data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_the_face_in_app_toml():
+    assert (CONFIG.agent.state, CONFIG.agent.guide) == (True, "agent.md")
+    assert CONFIG.view_names == ("state", "job")
+    tool = CONFIG.provided("start_example")
+    assert (tool.effect, tool.job, tool.view) == ("change", "example", "job")
+
+
+def test_agent_describes_the_face(client):
+    face = client.get("/_app/agent").json()
+    assert (face["app"], face["state"], face["guide"]) == (CONFIG.id, True, True)
+    assert face["views"] == ["state", "job"]
+    assert "start_example" in face["instructions"]
+    assert len(face["instructions"]) <= 2000
+
+
+def test_the_tools_agents_get(client):
+    tools = {t["name"]: t for t in client.get("/_app/tools").json()["tools"]}
+    assert set(tools) == {"start_example", "state", "guide", "job_status", "job_cancel"}
+    assert (tools["start_example"]["effect"], tools["start_example"]["view"]) == ("change", "job")
+    # The job's card follows the job: the model does not call job_status.
+    assert tools["job_status"]["view"] == "job"
+    assert tools["job_status"]["visibility"] == ["app"]
+    assert tools["job_cancel"]["effect"] == "change"
+    assert client.post("/_app/tools/start_example", json={"text": ""}).status_code == 400
+
+
+def test_the_views_draw(client):
+    state = {"summary": "Nothing waits", "counts": {}}
+    assert render_view("state", state, config=CONFIG).problems == []
+    job = str(uuid.uuid4())
+    started = {"job": job, "state": "queued", "href": f"/jobs/{job}"}
+    view = render_view("job", started, config=CONFIG)
+    assert view.problems == []
+    for name in ("state", "job"):
+        assert client.get(f"/_app/views/{name}").status_code == 200
+
+
+def test_an_agent_starts_a_job_and_follows_it(database_url, data_dir, monkeypatch):
+    from nexpatch_app.jobs import worker
+
+    monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
+    with TestClient(app) as client:  # start-up: migrations and the worker
+        started = client.post(
+            "/_app/tools/start_example", json={"text": "hello"}, headers=AGENT
+        ).json()
+        assert started["state"] == "queued"
+        assert started["href"] == f"/jobs/{started['job']}"
+        job = wait_until_done(uuid.UUID(started["job"]))
+        assert job.state == "done", job.log
+        assert job.created_by == "anna@nexpatch.ai"
+        status = client.post("/_app/tools/job_status", json={"job": started["job"]}).json()
+        assert status["state"] == "done"
+        assert status["result"]["text"] == "HELLO\n"
+        assert "result.txt" in status["result"]["files"]
+        state = client.get("/_app/state").json()
+        assert state["attention"] == []

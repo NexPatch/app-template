@@ -10,3 +10,22 @@ path = "/jobs/{job_id}"
 words = "job"
 layout = "job"
 nav = false
+
+# The agent's face (NexPatch/infra plan 049), over web's: [agent] stays web's
+# (state and agent.md; this template's agent.md replaces web's), the views and
+# tools below replace web's whole. The view `job` follows a job in the chat
+# (it must be named job); `state` draws the jobs' state.
+[[views]]
+name = "state"
+layout = "state"
+
+[[views]]
+name = "job"
+layout = "job"
+
+[[provides]]
+name = "start_example"
+description = "Start an example job; answers at once with the job"
+effect = "change"
+job = "example"
+view = "job"

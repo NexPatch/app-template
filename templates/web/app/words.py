@@ -22,6 +22,9 @@ WORDS = {
         "notes": "Notes",
         "no_notes": "No notes yet. The first one you save shows here.",
         "note_by": "{who}, {when}",
+        # The agent's face (plan 049): the state's one line.
+        "state_notes": "Notes: {n}",
+        "state_no_notes": "No notes yet",
     },
     "de": {
         # --frontend: the React page's link and title (app.toml [[pages]] "/ui").
@@ -38,5 +41,8 @@ WORDS = {
         "notes": "Notizen",
         "no_notes": "Noch keine Notizen. Die erste, die Sie speichern, erscheint hier.",
         "note_by": "{who}, {when}",
+        # The agent's face (plan 049): the state's one line.
+        "state_notes": "Notizen: {n}",
+        "state_no_notes": "Noch keine Notizen",
     },
 }
