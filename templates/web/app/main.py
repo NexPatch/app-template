@@ -77,6 +77,13 @@ if (HERE / "ui").is_dir():
 #   [[provides]]
 #   name = "latest_notes"
 #   description = "The newest notes"
+#   effect = "read"
+#
+# effect (plan 049) says what a call does: "read" (nothing changes), "change"
+# (the app's own data, which the app can undo) or "outside" (something leaves
+# our systems: a mail, a post, a file in Drive). An agent's call to an
+# "outside" tool, or to one that does not say, waits for a person. Say it
+# honestly: the review checks it.
 #
 # from pydantic import BaseModel
 #
@@ -97,6 +104,29 @@ if (HERE / "ui").is_dir():
 #             "SELECT body FROM notes ORDER BY id DESC LIMIT %s", (data.limit,)
 #         ).fetchall()
 #     return NotesOut(notes=[row[0] for row in rows])
+
+
+# --- the agent's face (plan 049) ---------------------------------------------------
+# What an agent bound to the app learns from the tool `state` (app.toml [agent]
+# state = true; GET /_app/state): one line, what needs a person, and counts.
+# agent.md is the agent's guide, and the view `state` draws this in the chat.
+# No personal data (D350): numbers and titles of work, never what people wrote
+# or who wrote it.
+
+
+def note_count() -> int:
+    """How many notes there are; 0 when the app runs without a database."""
+    if not platform.has_database():
+        return 0
+    with platform.connect() as conn:
+        return conn.execute("SELECT count(*) FROM notes").fetchone()[0]
+
+
+@platform.state
+def app_state() -> dict:
+    count = note_count()
+    summary = say.state_notes.format(n=count) if count else say.state_no_notes
+    return {"summary": summary, "attention": [], "counts": {"notes": count}}
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:

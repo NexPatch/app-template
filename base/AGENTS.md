@@ -150,6 +150,47 @@ already gives the app `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`
   (also `.gauge`, `.histogram`) adds a metric. Labels hold fixed words, never
   names, addresses or what people typed.
 
+## The agent's face: what agents get from the app
+
+An app is work an agent can hand off (NexPatch/infra plan 049, D345–D351):
+its data and logic stay in the app, an agent in the chat brings judgement,
+and the person sees the result in the chat. The template starts every app
+with one; keep it true as the app grows. All of it is in `app.toml` and the
+kit serves it (the kit's CONTRACT.md, "The agent's face"):
+
+- **State** (`[agent] state = true`): `GET /_app/state` and the tool `state`
+  answer what waits in the app: `summary` (one line), `attention` (what needs
+  a person: `title`, `why`, `href` a path of the app, `since`) and `counts`
+  (at most 10 numbers). Write it in `app_state()` with `@platform.state` in
+  `app/main.py`; a `jobs` app gets it from its jobs without code. **No
+  personal data**: titles of work and numbers, never names or what people
+  wrote (D350).
+- **Guide** (`[agent] guide = "agent.md"`): `agent.md` in the app's folder.
+  The short part, before the first line that is exactly `---`, at most 2,000
+  characters, goes to every agent bound to the app with its tools: what the
+  app is for, when to use which tool, its rules. The long part (procedures,
+  an example per tool) is the tool `guide`. Change it with every tool you add.
+- **Effect** on every `[[provides]]` tool: `effect = "read"` (nothing
+  changes), `"change"` (the app's own data, which it can undo) or
+  `"outside"` (something leaves our systems: a mail, a post, a payment, a
+  file in Drive). An agent's call to an `outside` tool, or one that does not
+  say, waits for a person. Be honest: the review checks it.
+- **Jobs for long work**: a tool that takes longer than a few seconds starts
+  a job: `job = "<kind>"` and `view = "job"` in its `[[provides]]` entry,
+  and `platform.job_tool(name, description, InputModel)` in the code. It
+  answers at once; the kit adds `job_status` and `job_cancel`, and
+  `@platform.job_result` adds what the chat shows of a finished job
+  (`text`, `media`). Something to publish stops at `needs_review`
+  (`review=True`) and **a person approves it in the app**, never the agent.
+- **Views** (`[[views]]`): what the chat draws with a tool's answer. Use the
+  kit's layouts (`card`, `table`, `state`, `job`, `media`); the view with
+  layout `job` is named `job`. An own view (`template = "app/views/x.html"`)
+  only if the person asked for one.
+
+Test it in `tests/test_agent.py` (the kit's `testing.render_view` draws a
+view as the chat does). Which agents use the app is a person's decision in
+site.toml (`used_by`), not the app's.
+
 ## Template `jobs`: slow work, files, several steps
 
 If the app has `app/kinds.py`, work that takes longer than a page load runs
@@ -274,9 +315,10 @@ and this template already uses them:
   reviews every line; a small app is reviewed and merged sooner.
 - **Don't change** the Dockerfile, `.github/`, `.githooks/` or
   `pyproject.toml` unless the person asked you to, and never the kit's files.
-  Change `app.toml`, `app/main.py`, `app/words.py`, `app/templates/`,
-  `app/static/`, `migrations/`, `tests/`, the README's first lines (what this
-  app is) and, where they exist, `app/kinds.py` and `frontend/src/`.
+  Change `app.toml`, `agent.md`, `app/main.py`, `app/words.py`,
+  `app/templates/`, `app/static/`, `migrations/`, `tests/`, the README's
+  first lines (what this app is) and, where they exist, `app/kinds.py` and
+  `frontend/src/`.
 
 Before you hand it in, all of these pass:
 

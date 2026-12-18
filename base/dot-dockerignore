@@ -1,10 +1,12 @@
 # Only what the image needs: pyproject.toml, uv.lock, app.toml, week.toml
-# (briefing apps), app/, migrations/ and, with --frontend, frontend/.
+# (briefing apps), agent.md (the agent's guide), app/, migrations/ and, with
+# --frontend, frontend/.
 *
 !pyproject.toml
 !uv.lock
 !app.toml
 !week.toml
+!agent.md
 !app/
 !migrations/
 !frontend/
