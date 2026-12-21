@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.0](https://github.com/NexPatch/app-template/compare/v1.7.0...v1.8.0) (2026-12-21)
+
+
+### Neue Funktionen
+
+* an example for speech in an app (NexPatch/infra[#909](https://github.com/NexPatch/app-template/issues/909)) ([#37](https://github.com/NexPatch/app-template/issues/37)) ([b6ab8be](https://github.com/NexPatch/app-template/commit/b6ab8be84a28a82b8d540ddfa3acc3e7e41167fd))
+* two example roles in the web and jobs templates (plan 059) ([#36](https://github.com/NexPatch/app-template/issues/36)) ([3b6b789](https://github.com/NexPatch/app-template/commit/3b6b789fe244f19e2a0a2170dfe7e603b0134787))
+
 ## [1.7.0](https://github.com/NexPatch/app-template/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 
