@@ -13,7 +13,11 @@ from nexpatch_app.testing import render_view
 from app.main import CONFIG, app
 from tests.test_jobs import wait_until_done
 
-AGENT = {"X-NexPatch-Caller": "agent:iris", "X-Forwarded-Email": "anna@nexpatch.ai"}
+
+@pytest.fixture
+def agent(access):
+    """The headers of a call by an agent with the role editor, for Anna."""
+    return {**access.agent("editor"), "X-Forwarded-Email": "anna@nexpatch.ai"}
 
 
 @pytest.fixture
@@ -37,7 +41,7 @@ def test_agent_describes_the_face(client):
     assert len(face["instructions"]) <= 2000
 
 
-def test_the_tools_agents_get(client):
+def test_the_tools_agents_get(client, agent):
     tools = {t["name"]: t for t in client.get("/_app/tools").json()["tools"]}
     assert set(tools) == {"start_example", "state", "guide", "job_status", "job_cancel"}
     assert (tools["start_example"]["effect"], tools["start_example"]["view"]) == ("change", "job")
@@ -45,7 +49,8 @@ def test_the_tools_agents_get(client):
     assert tools["job_status"]["view"] == "job"
     assert tools["job_status"]["visibility"] == ["app"]
     assert tools["job_cancel"]["effect"] == "change"
-    assert client.post("/_app/tools/start_example", json={"text": ""}).status_code == 400
+    wrong = client.post("/_app/tools/start_example", json={"text": ""}, headers=agent)
+    assert wrong.status_code == 400
 
 
 def test_the_views_draw(client):
@@ -59,20 +64,22 @@ def test_the_views_draw(client):
         assert client.get(f"/_app/views/{name}").status_code == 200
 
 
-def test_an_agent_starts_a_job_and_follows_it(database_url, data_dir, monkeypatch):
+def test_an_agent_starts_a_job_and_follows_it(database_url, data_dir, agent, monkeypatch):
     from nexpatch_app.jobs import worker
 
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
     with TestClient(app) as client:  # start-up: migrations and the worker
         started = client.post(
-            "/_app/tools/start_example", json={"text": "hello"}, headers=AGENT
+            "/_app/tools/start_example", json={"text": "hello"}, headers=agent
         ).json()
         assert started["state"] == "queued"
         assert started["href"] == f"/jobs/{started['job']}"
         job = wait_until_done(uuid.UUID(started["job"]))
         assert job.state == "done", job.log
         assert job.created_by == "anna@nexpatch.ai"
-        status = client.post("/_app/tools/job_status", json={"job": started["job"]}).json()
+        status = client.post(
+            "/_app/tools/job_status", json={"job": started["job"]}, headers=agent
+        ).json()
         assert status["state"] == "done"
         assert status["result"]["text"] == "HELLO\n"
         assert "result.txt" in status["result"]["files"]
@@ -99,7 +106,7 @@ def test_about_an_unknown_job_is_nothing():
 
 
 def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
-    database_url, data_dir, signed_in, monkeypatch
+    database_url, data_dir, access, agent, monkeypatch
 ):
     """The button "Ask for changes" hands the job to the agent: its kind, state
     and result in plain text, never who started it (everyone in the app sees the
@@ -110,9 +117,10 @@ def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
     from app.main import about_job
 
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
+    editor = access.person("editor")
     with TestClient(app) as client:  # start-up: migrations and the worker
         started = client.post(
-            "/_app/tools/start_example", json={"text": "hello"}, headers=AGENT
+            "/_app/tools/start_example", json={"text": "hello"}, headers=agent
         ).json()
         job = wait_until_done(uuid.UUID(started["job"]))
         assert job.state == "done", job.log
@@ -124,11 +132,14 @@ def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
         assert about_job(str(uuid.uuid4())) is None
         # The installation puts an agent into the app (NEXPATCH_AGENTS, apphost
         # 0.23.0); without one the ask button and the panel stay away.
-        assert "Ask for changes" not in client.get(started["href"], headers=signed_in).text
+        assert "Ask for changes" not in client.get(started["href"], headers=editor).text
         monkeypatch.setenv(
             "NEXPATCH_AGENTS",
             '[{"slug": "lead", "name": "Lead", "role": "Agent", "portrait": null, "lead": true}]',
         )
-        page = client.get(started["href"], headers=signed_in).text
+        page = client.get(started["href"], headers=editor).text
         assert "Ask for changes" in page
         assert f"job:{started['job']}" in page
+        # Only [agent] role may ask it (plan 059).
+        page = client.get(started["href"], headers=access.person("viewer")).text
+        assert "Ask for changes" not in page

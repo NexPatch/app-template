@@ -6,8 +6,8 @@
 app.toml came with its environment (failing with the variable's name) and
 applies the migrations in ``migrations/``.
 
-The notes are the example: a table, a list and a form. Replace them with
-the app's own records. Pages follow NexPatch/app-kit ``contract/UX.md``: every
+The notes are the example: a table, a list, a form and a tool for agents.
+Replace them with the app's own records. Pages follow NexPatch/app-kit ``contract/UX.md``: every
 word from ``say`` (``app/words.py``, German and English), times with
 ``|when``, the kit's parts (``nexpatch/ui.html``), errors at the field with
 the input kept, and a page, never JSON, when something goes wrong.
@@ -25,6 +25,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from nexpatch_app import config as appconfig
 from nexpatch_app import db, design, pages, platform
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.words import WORDS
@@ -53,8 +54,12 @@ async def lifespan(_: FastAPI):
     yield
 
 
-# The signed-in person, or 401 (for posts and downloads).
-SignedIn = Annotated[platform.User, Depends(platform.require_user)]
+# Who may change something (app.toml [[role]], NexPatch/infra plan 059): 401
+# without sign-in, 403 without the role. Every route that changes something
+# takes the role it needs; a hidden button protects nothing. The start page
+# takes none: everyone site.toml's `group` lets into the app sees the notes. A
+# page not all of them may see takes require_role("viewer") the same way.
+Editor = Annotated[platform.User, Depends(platform.require_role("editor"))]
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 # words: a browser gets an error page in the person's language, never JSON.
@@ -66,44 +71,34 @@ if (HERE / "ui").is_dir():
     platform.front_end(app, "/ui", HERE / "ui", templates=templates)
 
 
-# --- tools for other apps (contract 3) -----------------------------------------
-# An exact, typed interface other apps and agents may call through the relay
-# (NexPatch/app-kit contract/CONTRACT.md, "Provided tools"). Disabled: the app
-# provides nothing until both the function and its [[provides]] entry in
-# app.toml are there (`nexpatch-app check --live` and apphost compare them). To
-# offer one: uncomment it (the import goes up to the others), adapt it, and add
-# to app.toml:
-#
-#   [[provides]]
-#   name = "latest_notes"
-#   description = "The newest notes"
-#   effect = "read"
+# --- tools for agents and other apps (contract 3) ------------------------------
+# An exact, typed interface agents and other apps may call through the relay
+# (NexPatch/app-kit contract/CONTRACT.md, "Provided tools"). A tool is a
+# function here, its [[provides]] entry in app.toml, and the role that may
+# call it ([[role]] tools): the kit refuses an agent without that role before
+# this function runs. `nexpatch-app check --live` and apphost compare them.
 #
 # effect (plan 049) says what a call does: "read" (nothing changes), "change"
 # (the app's own data, which the app can undo) or "outside" (something leaves
 # our systems: a mail, a post, a file in Drive). An agent's call to an
 # "outside" tool, or to one that does not say, waits for a person. Say it
-# honestly: the review checks it.
-#
-# from pydantic import BaseModel
-#
-#
-# class NotesIn(BaseModel):
-#     limit: int = 20
-#
-#
-# class NotesOut(BaseModel):
-#     notes: list[str]
-#
-#
-# @platform.tool("latest_notes", "The newest notes")
-# def latest_notes(data: NotesIn, call: platform.ToolCall) -> NotesOut:
-#     # call.caller: the calling app or agent:<name>; call.email: for whom
-#     with platform.connect() as conn:
-#         rows = conn.execute(
-#             "SELECT body FROM notes ORDER BY id DESC LIMIT %s", (data.limit,)
-#         ).fetchall()
-#     return NotesOut(notes=[row[0] for row in rows])
+# honestly: the review checks it. Without tools, take out this part, the
+# [[provides]] entry and the role's `tools`.
+
+
+class NotesIn(BaseModel):
+    limit: int = Field(20, ge=1, le=50, description="How many notes, the newest first")
+
+
+class NotesOut(BaseModel):
+    notes: list[str]
+
+
+@platform.tool("latest_notes", "The newest notes")
+def latest_notes(data: NotesIn, call: platform.ToolCall) -> NotesOut:
+    # call.caller: the calling app or agent:<name>; call.roles: the agent's
+    # roles. platform.need_role(call, "editor") for a part that needs more.
+    return NotesOut(notes=[note[0] for note in recent_notes()[: data.limit]])
 
 
 # --- the agent's face (plan 049) ---------------------------------------------------
@@ -157,7 +152,7 @@ def home(request: Request) -> HTMLResponse:
 
 
 @app.post("/notes")
-async def add_note(request: Request, user: SignedIn):
+async def add_note(request: Request, user: Editor):
     form = await platform.read_form(request)
     typed = form.get("body", "")
     body = clean_note(typed)

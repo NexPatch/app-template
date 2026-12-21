@@ -1,7 +1,7 @@
 """The agent's face (NexPatch/infra plan 049): what an agent bound to the app
 gets besides its tools. The kit serves it from app.toml ([agent], [[views]]),
-agent.md and @platform.state in app/main.py; these tests keep the three in
-step. Change them with the app."""
+agent.md and app/main.py; these tests keep the three in step. In an app with
+roles (plan 059) an agent's calls carry them: `access.agent("viewer")`. Change them with the app."""
 
 from fastapi.testclient import TestClient
 from nexpatch_app.testing import render_view
@@ -39,13 +39,15 @@ def test_the_state_without_a_database(client):
     assert state["attention"] == []
 
 
-def test_the_kits_tools_for_agents(client):
+def test_the_kits_tools_for_agents(client, access):
+    viewer = access.agent("viewer")
     tools = {t["name"]: t for t in client.get("/_app/tools").json()["tools"]}
     assert tools["state"]["reserved"] is True
     assert (tools["state"]["effect"], tools["state"]["view"]) == ("read", "state")
     assert tools["guide"]["effect"] == "read"
-    assert client.post("/_app/tools/state", json={}).json()["counts"] == {"notes": 0}
-    guide = client.post("/_app/tools/guide", json={}).json()["guide"]
+    state = client.post("/_app/tools/state", json={}, headers=viewer).json()
+    assert state["counts"] == {"notes": 0}
+    guide = client.post("/_app/tools/guide", json={}, headers=viewer).json()["guide"]
     assert guide.startswith("# How to use")
 
 
@@ -60,9 +62,10 @@ def test_the_state_view_draws_the_state(client):
     assert page.headers["content-type"].startswith("text/html;profile=mcp-app")
 
 
-def test_the_state_counts_the_notes(database_url, signed_in):
+def test_the_state_counts_the_notes(database_url, access):
     with TestClient(app) as client:  # start-up: the migrations
-        client.post("/notes", data={"body": "one"}, headers=signed_in, follow_redirects=False)
+        editor = access.person("editor")
+        client.post("/notes", data={"body": "one"}, headers=editor, follow_redirects=False)
         state = client.get("/_app/state").json()
     assert state["counts"] == {"notes": 1}
     assert state["summary"] == "Notes: 1"

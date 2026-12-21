@@ -42,9 +42,8 @@ The CLI takes the templates from, first found: `--source DIR_OR_TARBALL`,
 the release `--ref vX.Y.Z` (default: the newest) downloaded from this
 repository with its sha256. It writes `app.toml` itself, of the contract
 `template.toml` names (`contract = 3`: `tier = "internal"`, `review_by` 180
-days from the day it runs, an empty `[data]`, a commented `[[provides]]`
-example; app-kit 1.5.0 or newer). A
-container app comes out ready: `pyproject.toml` and `uv.lock` are part of the
+days from the day it runs, an empty `[data]`, the layers' pages, tools and
+roles; app-kit 1.5.0 or newer). A container app comes out ready: `pyproject.toml` and `uv.lock` are part of the
 templates, so `uv sync --locked` works without the internet's help for the lock.
 
 ## Layout
@@ -58,6 +57,7 @@ templates, so `uv sync --locked` works without the internet's help for the lock.
 | `templates/jobs/` | laid over `web`: `app/kinds.py` on the kit's job queue (`nexpatch_app.jobs`), its words, pages, migration and tests |
 | `overlays/frontend/` | `frontend/` and a Dockerfile with a node build stage |
 | `overlays/briefing/` | `week.toml`, `app/main.py` with the briefing engine, its tests |
+| `examples/speech/` | in no template: recording, transcription and reading aloud, to copy into an app ([README](examples/speech/README.md)) |
 
 Layer order: `page` = `templates/page`; `web` = `base` → `templates/web`;
 `jobs` = `base` → `templates/web` → `templates/jobs`; overlays after. A later
@@ -78,13 +78,31 @@ it:
 
 | Template | `[agent]` | Views | Tools | In the code |
 |---|---|---|---|---|
-| `web` | state, guide | `state` | none (an example with `effect` is commented out) | `@platform.state` counts the notes |
+| `web` | state, guide | `state` | `latest_notes` (`effect = "read"`) | `@platform.state` counts the notes, `@platform.tool` reads them |
 | `jobs` | state, guide | `state`, `job` | `start_example` (`effect = "change"`, a job) | `platform.job_tool`, `@platform.job_result`; the state comes from the jobs |
 | `web --briefing` | guide | none | none | none yet |
 
 `agent.md` is the guide (short part for every agent, long part as the tool
 `guide`); `tests/test_agent.py` keeps the three in step, and `check --live`
 in CI checks the running app's `/_app/agent`, state, tools and views.
+
+## Two example roles
+
+`web` and `jobs` apps start with two roles (NexPatch/infra plan 059,
+D425–D433; app-kit 1.27.0 or newer), declared in the
+layer's `pages.toml` and written into `app.toml` by `nexpatch-app new`:
+
+| Role | `web` | `jobs` |
+|---|---|---|
+| `viewer` | the tool `latest_notes` | downloads a job's files |
+| `editor` (includes `viewer`) | writes notes (the form and `POST /notes`); asks the agent in the app's window | starts, cancels, restarts and approves jobs; the tools `start_example` and `job_cancel`; asks the agent |
+
+`tests/test_roles.py` tries each with and without the role while the rules
+refuse. Who has a role is the installation's decision: the app's README has
+the `[[apps.app.access]]` entries to copy into site.toml, and **apphost
+refuses to deploy an app with roles without them**. An app replaces the two
+with its own roles, or takes them out when everyone may do everything
+(`base/AGENTS.md`, "Roles"). `page` and `--briefing` have none.
 
 ## Room, the look and the agent inside
 

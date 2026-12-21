@@ -20,6 +20,12 @@ def data_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.fixture
+def editor(access):
+    """The headers of a person with the role editor (app.toml [[role]])."""
+    return access.person("editor")
+
+
 def a_job(**input) -> jobs.Job:
     now = datetime.now(UTC)
     return jobs.Job(
@@ -54,36 +60,36 @@ def wait_until_done(job_id, seconds=10):
     raise AssertionError(f"the job is still {job.state}")
 
 
-def test_a_job_runs_and_its_files_download(database_url, data_dir, signed_in, monkeypatch):
+def test_a_job_runs_and_its_files_download(database_url, data_dir, editor, monkeypatch):
     from nexpatch_app.jobs import worker
 
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
     with TestClient(app) as client:  # start-up: migrations and the worker
         response = client.post(
-            "/jobs", data={"text": "hello"}, headers=signed_in, follow_redirects=False
+            "/jobs", data={"text": "hello"}, headers=editor, follow_redirects=False
         )
         assert response.status_code == 303
         page = response.headers["location"]
         job = wait_until_done(uuid.UUID(page.rsplit("/", 1)[1]))
         assert job.state == "done", job.log
-        text = client.get(page, headers=signed_in).text
+        text = client.get(page, headers=editor).text
         assert "<h1>Example job</h1>" in text
         assert 'data-state="done"' in text
         assert 'id="result"' in text
         assert "Write the result" in text  # the steps in words
         assert 'http-equiv="refresh"' not in text  # no reload once it is done
-        download = client.get(f"{page}/files/result.txt", headers=signed_in)
+        download = client.get(f"{page}/files/result.txt", headers=editor)
         assert download.text == "HELLO\n"
         assert client.get(f"{page}/files/result.txt").status_code == 401
-        assert client.get(f"{page}/files/..%2Fx", headers=signed_in).status_code == 404
+        assert client.get(f"{page}/files/..%2Fx", headers=editor).status_code == 404
         metrics = client.get("/_app/metrics").text
         assert 'app_job_duration_seconds_count{kind="example",result="done"}' in metrics
 
 
-def test_a_wrong_text_keeps_the_input(database_url, data_dir, signed_in):
+def test_a_wrong_text_keeps_the_input(database_url, data_dir, editor):
     """UX rule F4: the message at the field and at the top, the input kept."""
     with TestClient(app) as client:
-        response = client.post("/jobs", data={"text": "x" * 2001}, headers=signed_in)
+        response = client.post("/jobs", data={"text": "x" * 2001}, headers=editor)
         assert response.status_code == 400
         assert "Write 1 to 2000 characters." in response.text
         assert 'href="#f-text"' in response.text
@@ -97,37 +103,37 @@ def test_a_job_that_does_not_exist_is_a_page(database_url, data_dir):
         assert "Not found" in response.text
 
 
-def test_only_a_failed_job_starts_again(database_url, data_dir, signed_in, monkeypatch):
+def test_only_a_failed_job_starts_again(database_url, data_dir, editor, monkeypatch):
     """UX rule A3: Start again makes a new job of a failed one; a finished one stays."""
     from nexpatch_app.jobs import worker
 
     monkeypatch.setattr(worker, "POLL_SECONDS", 0.1)
     with TestClient(app) as client:
         response = client.post(
-            "/jobs", data={"text": "again"}, headers=signed_in, follow_redirects=False
+            "/jobs", data={"text": "again"}, headers=editor, follow_redirects=False
         )
         page = response.headers["location"]
         wait_until_done(uuid.UUID(page.rsplit("/", 1)[1]))
         form = {"retry": "1"}
-        assert client.post(f"{page}/retry", data=form, headers=signed_in).status_code == 409
+        assert client.post(f"{page}/retry", data=form, headers=editor).status_code == 409
         assert client.post(f"{page}/retry", data=form).status_code == 401
 
 
-def test_a_job_can_be_cancelled_while_queued(database_url, data_dir, signed_in, monkeypatch):
+def test_a_job_can_be_cancelled_while_queued(database_url, data_dir, editor, monkeypatch):
     """UX rule F2: Cancel job on the page; a queued job stops at once."""
     monkeypatch.setattr(jobs.queue, "claim", lambda: None)  # the worker takes nothing here
     with TestClient(app) as client:
         job_id = jobs.create("example", {"text": "later"}, "anna")
-        page = client.get(f"/jobs/{job_id}", headers=signed_in).text
+        page = client.get(f"/jobs/{job_id}", headers=editor).text
         assert f'action="/jobs/{job_id}/cancel"' in page and "Cancel job" in page
         form = {"cancel": "1"}
         response = client.post(
-            f"/jobs/{job_id}/cancel", data=form, headers=signed_in, follow_redirects=False
+            f"/jobs/{job_id}/cancel", data=form, headers=editor, follow_redirects=False
         )
         assert response.status_code == 303
         assert jobs.get(job_id).state == "cancelled"
         again = client.post(
-            f"/jobs/{job_id}/cancel", data=form, headers={**signed_in, "Accept": "text/html"}
+            f"/jobs/{job_id}/cancel", data=form, headers={**editor, "Accept": "text/html"}
         )
         assert again.status_code == 409
         assert client.post(f"/jobs/{job_id}/cancel", data=form).status_code == 401
