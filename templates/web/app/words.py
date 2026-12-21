@@ -14,6 +14,8 @@ WORDS = {
         "hello_name": "Hello, {name}",
         "signed_out": "Nobody is signed in: this is a public path, or the app runs on your"
         " machine.",
+        # Instead of the form, for somebody without the role (plan 059).
+        "needs_editor": "To write a note you need the role {role}. An admin can give it to you.",
         "note": "A note",
         "note_hint": "Up to 500 characters.",
         "note_error": "Write a note of 1 to 500 characters.",
@@ -34,6 +36,9 @@ WORDS = {
         "hello_name": "Hallo, {name}",
         "signed_out": "Niemand ist angemeldet: ein öffentlicher Pfad, oder die App läuft auf"
         " Ihrem Rechner.",
+        # Instead of the form, for somebody without the role (plan 059).
+        "needs_editor": "Zum Schreiben brauchen Sie die Rolle {role}. Ein Admin kann sie Ihnen"
+        " geben.",
         "note": "Eine Notiz",
         "note_hint": "Bis zu 500 Zeichen.",
         "note_error": "Schreiben Sie eine Notiz mit 1 bis 500 Zeichen.",

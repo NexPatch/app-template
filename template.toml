@@ -12,7 +12,9 @@ version = "1.7.0"
 # a layer's pages.toml (plan 049) needs app-kit 1.18.0 or newer to reach
 # app.toml; an older kit leaves it out, and the app's tests/test_agent.py fail.
 # The same goes for [look], icon, the layouts gallery and workspace, and
-# [agent] panel (plan 051): they need the kit release that brings them.
+# [agent] panel (plan 051): they need the kit release that brings them. The web
+# and jobs templates' [[role]] (plan 059) too: with an older kit the generated
+# app does not start, because its code asks for roles app.toml lacks.
 contract = 3
 
 # A page: forms, landing and info pages. An AgenticOS page, never apphost (D250).

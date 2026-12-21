@@ -7,6 +7,11 @@ PORT=8000
 APP_NAME=@@NAME@@
 APP_BASE_URL=https://@@NAME@@.apps.nexpatch.ai
 
+# With [[role]] in app.toml: who has which role (site.toml [[apps.app.access]]).
+# One line, no quotes around it; "log" instead of "enforce" lets through and
+# only logs. Missing: nobody has a role.
+NEXPATCH_ACCESS={"people":"enforce","agents":"enforce","access":[{"role":"viewer","groups":["staff"]},{"role":"editor","groups":["dev"]}]}
+
 # needs = ["database"]: a file holding postgresql://user:password@host:5432/db
 DATABASE_URL_FILE=./secrets/database_url
 

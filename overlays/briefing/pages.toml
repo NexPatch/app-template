@@ -1,8 +1,11 @@
 # A briefing app's agent's face (NexPatch/infra plan 049), over web's: no
 # views and no state yet (the briefing engine has no state of its own), so the
-# empty list removes web's view and this [agent] replaces web's. agent.md is
-# this overlay's.
+# empty lists remove web's view, tool and roles (plan 059: each person sees
+# only their own page, so there is nothing to divide), and this [agent]
+# replaces web's. agent.md is this overlay's.
 views = []
+provides = []
+role = []
 
 # A briefing app's page (NexPatch/infra plan 045, D311): the Today page that
 # briefing.mount draws; its words are the briefing engine's.

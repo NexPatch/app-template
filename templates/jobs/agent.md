@@ -15,6 +15,8 @@ Rules:
 - One job per request. Tell the person it started and where to check it.
 - A result that waits for review is approved by a person in the app, never
   by you.
+- Your roles in the app say which tools you may call. If one is refused, say
+  so and stop: an admin gives roles. Never look for another way.
 ---
 # How to use @@TITLE@@
 

@@ -1,18 +1,20 @@
 {#- The start page on the kit's "list" layout (app.toml [[pages]], plan 045):
-    the heading, the form to add a note, the notes under the style guide's
+    the heading, the form to add a note (for the role editor, plan 059), the notes under the style guide's
     section header (plan 051), or why there are none. -#}
 {% extends "nexpatch/layouts/list.html" %}
 {% from "nexpatch/ui.html" import empty, error_summary, field, section_head with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block heading %}{{ say.hello_name.format(name=user.display) if user else say.hello }}{% endblock %}
 {% block filters %}
-  {% if user %}
+  {% if user and may(user, "editor") %}
     {{ error_summary(errors) }}
     <form method="post" action="/notes" class="stack card" data-np-busy>
       {% set error = (errors | default([]) | selectattr(0, "equalto", "body") | map(attribute=1) | first) or "" %}
       {{ field("body", say.note, value=body, hint=say.note_hint, error=error, kind="textarea", maxlength=500) }}
       <button type="submit" data-np-busy-label="{{ say.saving }}">{{ say.save_note }}</button>
     </form>
+  {% elif user %}
+    <p class="muted">{{ say.needs_editor.format(role=role_info("editor").title) }}</p>
   {% else %}
     <p>{{ say.signed_out }}</p>
   {% endif %}

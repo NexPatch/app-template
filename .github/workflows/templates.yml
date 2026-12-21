@@ -63,10 +63,10 @@ jobs:
       matrix:
         include:
           - { name: page, args: --template page }
-          - { name: web, args: --template web, container: true }
-          - { name: jobs, args: --template jobs, container: true, jobs: true }
-          - { name: web-frontend, args: --template web --frontend, container: true, frontend: true }
-          - { name: jobs-frontend, args: --template jobs --frontend, container: true, jobs: true, frontend: true }
+          - { name: web, args: --template web, container: true, roles: true }
+          - { name: jobs, args: --template jobs, container: true, jobs: true, roles: true }
+          - { name: web-frontend, args: --template web --frontend, container: true, frontend: true, roles: true }
+          - { name: jobs-frontend, args: --template jobs --frontend, container: true, jobs: true, frontend: true, roles: true }
           - { name: web-briefing, args: --template web --briefing, container: true }
     services:
       postgres:
@@ -138,6 +138,7 @@ jobs:
         working-directory: ${{ env.APP }}
         env:
           JOBS: ${{ matrix.jobs && 'yes' || '' }}
+          ROLES: ${{ matrix.roles && 'yes' || '' }}
         run: |
           set -euo pipefail
           uv run --no-sync python -c "import psycopg; psycopg.connect('$TEST_DATABASE_URL', autocommit=True).execute('CREATE DATABASE app_ci')"
@@ -149,10 +150,17 @@ jobs:
             mkdir -p "$RUNNER_TEMP/data" && sudo chown 10001:10001 "$RUNNER_TEMP/data"
             volume=(-e DATA_DIR=/data -v "$RUNNER_TEMP/data:/data")
           fi
+          # What apphost passes for site.toml's [[apps.app.access]] (plan 059).
+          # agents = log: `check --live` calls the kit's tools without a role;
+          # the app's tests cover what an agent is refused.
+          access=()
+          if [ -n "$ROLES" ]; then
+            access=(-e 'NEXPATCH_ACCESS={"people":"enforce","agents":"log","access":[{"role":"viewer","groups":["staff"]},{"role":"editor","groups":["ci-editors"]}]}')
+          fi
           docker run -d --name app --network host --read-only --tmpfs /tmp \
             --cap-drop ALL --security-opt no-new-privileges \
             -e DATABASE_URL_FILE=/run/apphost/database_url -v "$secrets:/run/apphost:ro" \
-            "${volume[@]}" app:ci
+            "${volume[@]}" "${access[@]}" app:ci
           for _ in $(seq 60); do
             curl -fsS http://127.0.0.1:8000/_app/health/ready && exit 0
             sleep 1
@@ -173,11 +181,22 @@ jobs:
           script=$(grep -o '/ui/assets/[^"]*\.js' <<<"$page" | head -1)
           curl -fsS -o /dev/null "http://127.0.0.1:8000$script"
 
+      - name: Without the role a change is refused
+        if: matrix.roles
+        env:
+          CHANGE: ${{ matrix.jobs && 'jobs' || 'notes' }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Auth-Request-User: ci' \
+            -H 'X-Auth-Request-Groups: staff' --data-urlencode 'text=hello' "http://127.0.0.1:8000/$CHANGE")
+          test "$code" = 403
+
       - name: A job runs and its file downloads
         if: matrix.jobs
         run: |
           set -euo pipefail
-          who=(-H 'X-Auth-Request-User: ci' -H 'X-Auth-Request-Email: ci@nexpatch.ai')
+          who=(-H 'X-Auth-Request-User: ci' -H 'X-Auth-Request-Email: ci@nexpatch.ai'
+            -H 'X-Auth-Request-Groups: ci-editors')
           location=$(curl -fsS -o /dev/null -w '%{redirect_url}' "${who[@]}" \
             --data-urlencode 'text=hello from ci' http://127.0.0.1:8000/jobs)
           echo "job: $location"
