@@ -69,7 +69,6 @@ def test_the_page_speaks_the_installations_language(client, signed_in, monkeypat
     page = client.get("/", headers=signed_in).text
     assert 'lang="de"' in page
     assert "Hallo, anna@nexpatch.ai" in page
-    assert "Notiz speichern" in page
 
 
 def test_an_empty_list_says_why(client):
@@ -124,11 +123,12 @@ def test_a_note_needs_a_signed_in_person(client):
     assert response.status_code == 401
 
 
-def test_a_wrong_note_keeps_the_input(database_url, signed_in):
+def test_a_wrong_note_keeps_the_input(database_url, access):
     """UX rule F4: the message at the field and at the top, the input kept, the list still there."""
+    editor = access.person("editor")
     with TestClient(app) as client:
-        client.post("/notes", data={"body": "kept"}, headers=signed_in)
-        response = client.post("/notes", data={"body": "x" * 501}, headers=signed_in)
+        client.post("/notes", data={"body": "kept"}, headers=editor)
+        response = client.post("/notes", data={"body": "x" * 501}, headers=editor)
         assert response.status_code == 400
         page = response.text
         assert "Write a note of 1 to 500 characters." in page
@@ -138,13 +138,14 @@ def test_a_wrong_note_keeps_the_input(database_url, signed_in):
         assert "kept" in page
 
 
-def test_notes_are_saved_and_listed(database_url, signed_in):
+def test_notes_are_saved_and_listed(database_url, access):
+    editor = access.person("editor")
     with TestClient(app) as client:  # start-up: migrations
         response = client.post(
-            "/notes", data={"body": "<b>first</b>"}, headers=signed_in, follow_redirects=False
+            "/notes", data={"body": "<b>first</b>"}, headers=editor, follow_redirects=False
         )
         assert response.status_code == 303
-        page = client.get("/", headers=signed_in).text
+        page = client.get("/", headers=editor).text
         assert "&lt;b&gt;first&lt;/b&gt;" in page
 
 

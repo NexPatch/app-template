@@ -141,8 +141,8 @@ already gives the app `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`
 - **Tools for other apps** (only if the person asked for one): an exact,
   repeated exchange with another app goes through a **tool**, not an agent.
   `@platform.tool("name", "one line")` on a function typed with a Pydantic
-  input and output model, and the same name in `[[provides]]` in app.toml
-  (`app/main.py` has a commented example). To call another app's tool:
+  input and output model, the same name in `[[provides]]` in app.toml, and
+  in a role's `tools` (the `web` template's `latest_notes` is an example). To call another app's tool:
   `await platform.call_tool("<app>", "<tool>", {...}, user=user)`; a person
   grants it in site.toml (`uses = ["<app>:<tool>"]`).
 - **Personal data:** with `[data] personal = true`, register
@@ -195,6 +195,36 @@ kit serves it (the kit's CONTRACT.md, "The agent's face"):
 Test it in `tests/test_agent.py` (the kit's `testing.render_view` draws a
 view as the chat does). Which agents use the app is a person's decision in
 site.toml (`used_by`), not the app's.
+
+## Roles: who may do what
+
+An app says which roles it has and what each may do; the installation's
+`site.toml` says who has them (NexPatch/infra plan 059, D425–D433; the kit's
+CONTRACT.md, "Roles"). The template starts with two examples, `viewer` and
+`editor`: replace them with what this app needs.
+
+- **Decide the roles before you write code**, with the person who asked: who
+  only looks, who changes, who approves? Most apps need two or three, at most
+  six are allowed. Everyone may do everything? Then take out every `[[role]]`,
+  `[agent] role`, the checks in the code and `tests/test_roles.py`.
+- **`[[role]]` in `app.toml`:** `id`, `title` and `description` (German and
+  English, in words a person understands), `includes`, `tools`, and
+  `people_only = true` for what only a person may do, such as approving. Every
+  `[[provides]]` tool is named by at least one role, or the check fails.
+- **Every route that changes something** takes the role:
+  `Depends(platform.require_role("editor"))`. **Every button** for it is drawn
+  only with `{% if may(user, "editor") %}`; that hides, it protects nothing.
+  Say instead who may do it: `role_info("editor").title`.
+- **A tool** is refused by the kit to an agent without a role that names it.
+  For a part that needs more: `platform.need_role(call, "editor")`.
+- **`[agent] role`** says who may ask the agent in the app's window; without it
+  nobody gets the window. On a job's page, Cancel, Start again and Dismiss are
+  for a role that names the tool `job_cancel`.
+- **Test with and without the role** (`tests/test_roles.py`, the kit's fixture
+  `access`).
+- **Never decide by a person's name or group in code.** Say in the proposal
+  which groups and agents should have which role: a person writes it into
+  site.toml (README.md, "Roles"), and without it the app does not deploy.
 
 ## Room, the look and the agent inside
 
@@ -281,7 +311,7 @@ frame"). Fill their blocks; don't draw the parts yourself:
 that lists things known only at run time (a project's sub pages) comes from
 a function: `@platform.nav_children("/projects")` returning `(label, href)`
 pairs. `groups = ["admins"]` on a page only hides its link; the route still
-checks access (`platform.require_user`, the person's groups). `nexpatch-app
+checks access (`platform.require_role`, or `require_user` in an app without roles). `nexpatch-app
 check` warns (`UX S1`–`S5`) when a page route is not declared, a declared
 path has no route, a page's words lack German or English, a page does not
 extend its layout, or the app draws a frame of its own; from 2027-02-01

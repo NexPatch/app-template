@@ -62,4 +62,6 @@ reads every change before merging, agent-written or not. In particular:
 - `app.toml`: `id` and `owner` unchanged unless that is the point;
   `needs` asks only for what the app uses; a need is granted in `site.toml`,
   in a reviewed pull request of its own;
+- in an app with roles: every route that changes something takes its role, with
+  a test that is refused without it;
 - tests for what changed.

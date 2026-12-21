@@ -49,9 +49,9 @@ def test_words_are_whole():
     assert_words_complete(WORDS)
 
 
-def test_the_page_speaks_the_installations_language(client, signed_in, monkeypatch):
+def test_the_page_speaks_the_installations_language(client, access, monkeypatch):
     monkeypatch.setenv("NEXPATCH_LANGUAGE", "de")
-    page = client.get("/", headers=signed_in).text
+    page = client.get("/", headers=access.person("editor")).text
     assert 'lang="de"' in page
     assert "Auftrag starten" in page
     assert "Noch keine Aufträge" in page

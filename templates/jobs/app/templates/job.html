@@ -19,7 +19,7 @@
   {% endif %}
 {% endblock %}
 {% block decision %}
-  {% if job.state == "needs_review" and user %}
+  {% if job.state == "needs_review" and user and may(user, "editor") %}
     {{ decision("/jobs/" ~ job.id ~ "/approve", say.approve_job, say.approve_effect, busy=say.approving) }}
   {% endif %}
 {% endblock %}

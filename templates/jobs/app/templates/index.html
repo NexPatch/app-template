@@ -1,18 +1,20 @@
 {#- The start page on the kit's "list" layout (app.toml [[pages]], plan 045):
-    the form that starts a job, then the jobs or why there are none. A job's
+    the form that starts a job (for the role editor, plan 059), then the jobs or why there are none. A job's
     own page is the kit's job page (job.html). -#}
 {% extends "nexpatch/layouts/list.html" %}
 {% from "nexpatch/ui.html" import empty, error_summary, field, section_head, state_badge with context %}
 {% block head %}<link rel="stylesheet" href="/static/style.css">{% endblock %}
 {% block heading %}{{ app_title }}{% endblock %}
 {% block filters %}
-  {% if user %}
+  {% if user and may(user, "editor") %}
     {{ error_summary(errors) }}
     <form method="post" action="/jobs" class="stack card" data-np-busy>
       {% set error = (errors | default([]) | selectattr(0, "equalto", "text") | map(attribute=1) | first) or "" %}
       {{ field("text", say.text, value=text, hint=say.text_hint, error=error, kind="textarea", maxlength=2000) }}
       <button type="submit" data-np-busy-label="{{ say.starting }}">{{ say.start_job }}</button>
     </form>
+  {% elif user %}
+    <p class="muted">{{ say.needs_editor.format(role=role_info("editor").title) }}</p>
   {% else %}
     <p>{{ say.signed_out }}</p>
   {% endif %}

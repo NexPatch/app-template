@@ -34,8 +34,8 @@ apphost stops the app (its data stays) until a version with a new date is
 deployed. `[data] personal = true` means the app answers
 `/_app/data/export` and `/_app/data/delete` (`platform.data_export`,
 `platform.data_delete`). Tools other apps may call are `[[provides]]` entries
-with a `@platform.tool` function each (an example is commented out in
-`app/main.py`).
+with a `@platform.tool` function each (the `web` template's example:
+`latest_notes` in `app/main.py`).
 
 `needs` are any of `database`, `volume`, `model` and `agents`. With
 `agents`, the app asks AgenticOS agents through the platform's relay, with
@@ -61,6 +61,38 @@ the tool `guide`); every `[[provides]]` tool says its `effect` (`read`,
 is set in site.toml: `[[apps.app]] used_by = [...]`. See
 [AGENTS.md](AGENTS.md), "The agent's face".
 
+## Roles
+
+If `app.toml` has `[[role]]` entries (NexPatch/infra plan 059), not everybody
+may do everything in the app. The app says which roles exist and what each may
+do; **site.toml says who has them**, in the app's `[[apps.app]]` entry. The
+template's two example roles, to copy and adapt:
+
+```toml
+[[apps.app]]
+name = "@@NAME@@"
+group = "staff"              # who may open the app at all
+# ... the entry's other keys ...
+access_mode = "log"          # people: the first week only logs what a role would refuse
+agent_access_mode = "log"    # agents: the same
+
+[[apps.app.access]]
+role = "viewer"
+groups = ["staff"]           # Keycloak groups
+
+[[apps.app.access]]
+role = "editor"
+groups = ["dev"]
+agents = []                  # agents by name, once they use the app (used_by)
+```
+
+One table per role, after every other key of the entry. Without `access`
+apphost refuses to deploy an app with roles; with `access` it refuses one
+without. After the first week, take `access_mode` out: the rules then refuse.
+`agent_access_mode` stays until each agent has a token of its own
+(NexPatch/infra#1429); before, a rule for agents that refuses, refuses all of them.
+An app without `[[role]]` (a briefing app, for example) needs none of this.
+
 ## Its look and its agent inside
 
 The kit draws the app in the company's look (NexPatch/infra plan 051,
@@ -83,6 +115,8 @@ uv run uvicorn app.main:app --reload       # http://127.0.0.1:8000
 
 Locally nobody is signed in: the gate's headers are missing. To see a page as
 a signed-in person: `curl -H 'X-Auth-Request-Email: you@nexpatch.ai' http://127.0.0.1:8000/`.
+In an app with roles nobody has one until `NEXPATCH_ACCESS` is set
+([.env.example](.env.example)); then a group gives the role: `-H 'X-Auth-Request-Groups: dev'`.
 An app with `needs` starts only with their variables set
 ([.env.example](.env.example)).
 
@@ -129,7 +163,7 @@ docker build $(uv run nexpatch-app labels --docker-args) -t app:local .
 
 | Path | What |
 |---|---|
-| `app.toml` | the contract: id, name, owner, tier, review_by, title, template, port, needs, provides, data |
+| `app.toml` | the contract: id, name, owner, tier, review_by, title, template, port, needs, provides, roles, data |
 | `app/main.py` | routes and start-up; `platform.setup(app)` adds `/_app/health/live`, `/_app/health/ready`, `/_app/metrics`, `/_app/tools`, `/.well-known/nexpatch-app`, `/_kit/` |
 | `app/words.py` | every word the pages show, in German and English (`say` in the pages) |
 | `app/templates/` | the pages; each extends the kit's `nexpatch/base.html` (or its job page) |

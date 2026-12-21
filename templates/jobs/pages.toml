@@ -25,10 +25,13 @@ nav = false
 # it stays empty. The views and tools below replace web's whole. The view
 # `job` follows a job in the chat (it must be named job); `state` draws the
 # jobs' state.
+# role: who may ask the agent in the app's window (plan 059): the agent works
+# with its own roles, so whoever may ask it could do through it what they may not.
 [agent]
 state = true
 guide = "agent.md"
 panel = true
+role = "editor"
 
 [[views]]
 name = "state"
@@ -44,3 +47,21 @@ description = "Start an example job; answers at once with the job"
 effect = "change"
 job = "example"
 view = "job"
+
+# The app's roles (NexPatch/infra plan 059, D425-D433): what each may do. Who
+# has a role is decided in site.toml ([[apps.app.access]], README.md "Roles"),
+# never here. Two to start with, for the example; most apps need two or three,
+# at most six are allowed. includes: roles whose rights it has too; tools: the
+# [[provides]] it may call (each is named by at least one role), or the kit's
+# job_cancel (Cancel, Start again and Dismiss on a job's page); people_only = true: no agent ever gets it, for example for approving.
+[[role]]
+id = "viewer"
+title = { de = "Ansehen", en = "Viewer" }
+description = { de = "Sieht Aufträge und lädt Ergebnisse herunter", en = "Sees jobs and downloads results" }
+
+[[role]]
+id = "editor"
+title = { de = "Bearbeiten", en = "Editor" }
+description = { de = "Startet Aufträge, bricht sie ab und gibt Ergebnisse frei", en = "Starts and cancels jobs, approves results" }
+includes = ["viewer"]
+tools = ["start_example", "job_cancel"]
