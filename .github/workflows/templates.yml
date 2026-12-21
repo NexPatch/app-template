@@ -125,6 +125,18 @@ jobs:
         working-directory: ${{ env.APP }}
         run: uv run --no-sync pytest -rs
 
+      # After the template's own checks: the example is in no template.
+      - name: The speech example in a web app
+        if: matrix.name == 'web'
+        run: |
+          set -euo pipefail
+          cp -R "$APP" "$RUNNER_TEMP/speech-app"
+          cp -R examples/speech/app examples/speech/tests "$RUNNER_TEMP/speech-app/"
+          cd "$RUNNER_TEMP/speech-app"
+          uv run --no-sync ruff check app/speech.py tests/test_speech.py
+          uv run --no-sync ruff format --check app/speech.py tests/test_speech.py
+          uv run --no-sync pytest -rs tests/test_speech.py
+
       - name: Image
         if: matrix.container
         working-directory: ${{ env.APP }}

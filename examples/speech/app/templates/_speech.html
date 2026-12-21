@@ -1,0 +1,15 @@
+{#- Record, transcribe, read aloud: {% include "_speech.html" %} in a page of a
+    signed-in person. Words: README.md of the example. -#}
+<div class="stack card" data-speech
+     data-start="{{ say.speech_record }}" data-stop="{{ say.speech_stop }}"
+     data-recording="{{ say.speech_recording }}" data-working="{{ say.speech_working }}"
+     data-failed="{{ say.speech_failed }}" data-no-microphone="{{ say.speech_no_microphone }}">
+  <label for="speech-text">{{ say.speech_text }}</label>
+  <textarea id="speech-text" maxlength="2000"></textarea>
+  <div>
+    <button type="button" data-record>{{ say.speech_record }}</button>
+    <button type="button" class="secondary" data-say>{{ say.speech_say }}</button>
+  </div>
+  <p role="status" class="muted small"></p>
+</div>
+<script type="module" src="/static/speech.js"></script>

@@ -58,6 +58,7 @@ templates, so `uv sync --locked` works without the internet's help for the lock.
 | `templates/jobs/` | laid over `web`: `app/kinds.py` on the kit's job queue (`nexpatch_app.jobs`), its words, pages, migration and tests |
 | `overlays/frontend/` | `frontend/` and a Dockerfile with a node build stage |
 | `overlays/briefing/` | `week.toml`, `app/main.py` with the briefing engine, its tests |
+| `examples/speech/` | in no template: recording, transcription and reading aloud, to copy into an app ([README](examples/speech/README.md)) |
 
 Layer order: `page` = `templates/page`; `web` = `base` → `templates/web`;
 `jobs` = `base` → `templates/web` → `templates/jobs`; overlays after. A later
