@@ -12,6 +12,8 @@ WORDS = {
         "frontend": "Front end",
         "signed_out": "Nobody is signed in: this is a public path, or the app runs on your"
         " machine.",
+        # Instead of the form, for somebody without the role (plan 059).
+        "needs_editor": "To start a job you need the role {role}. An admin can give it to you.",
         "text": "Text for an example job",
         "text_hint": "The job writes it in capitals. Up to 2000 characters.",
         "text_error": "Write 1 to 2000 characters.",
@@ -37,6 +39,9 @@ WORDS = {
         "frontend": "Oberfläche",
         "signed_out": "Niemand ist angemeldet: ein öffentlicher Pfad, oder die App läuft auf"
         " Ihrem Rechner.",
+        # Instead of the form, for somebody without the role (plan 059).
+        "needs_editor": "Zum Starten brauchen Sie die Rolle {role}. Ein Admin kann sie Ihnen"
+        " geben.",
         "text": "Text für einen Beispielauftrag",
         "text_hint": "Der Auftrag schreibt ihn in Großbuchstaben. Bis zu 2000 Zeichen.",
         "text_error": "Schreiben Sie 1 bis 2000 Zeichen.",

@@ -23,7 +23,7 @@ for health checks and jobs. Without access to it, ignore the prompt.
 With the released kit and Docker:
 
 ```bash
-uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.19.0/nexpatch_app-1.19.0-py3-none-any.whl"
+uv tool install "nexpatch-app @ https://github.com/NexPatch/app-kit/releases/download/v1.27.0/nexpatch_app-1.27.0-py3-none-any.whl"
 nexpatch-app new demo --owner ci --template jobs --frontend --source . --into /tmp/app-demo
 cd /tmp/app-demo
 uv sync --locked                     # fails if base/uv.lock is stale

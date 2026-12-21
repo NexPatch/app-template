@@ -21,6 +21,8 @@ This repository holds the **templates** NexPatch apps are made from
   - everything every app needs belongs in app-kit, not here: contract,
     endpoints, brand, sign-in, database, model, agents;
   - example code stays short; comments say why;
+  - an example that changes something needs a role (`[[role]]` in the layer's
+    `pages.toml`) and a test that is refused without it (plan 059);
   - check each variant you touched as CI does ([CONTRIBUTING.md](CONTRIBUTING.md)).
 - Never add self-hosted runners to `.github/workflows/`: the repository is
   public. `base/dot-github/` is the *apps'* CI, not this repository's.

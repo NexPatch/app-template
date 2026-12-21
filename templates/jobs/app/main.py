@@ -42,7 +42,13 @@ log = logging.getLogger("app")
 templates = design.templates(HERE / "templates", app_words=WORDS)
 # The same words in Python (for messages a route puts on a page).
 say = pages.Words(WORDS)
-SignedIn = Annotated[platform.User, Depends(platform.require_user)]
+# Who may do what (app.toml [[role]], NexPatch/infra plan 059): 401 without
+# sign-in, 403 without the role. Every route that changes something takes the
+# role it needs; a hidden button protects nothing. The two pages take none:
+# everyone site.toml's `group` lets into the app sees the jobs. If only some
+# people may approve, add a role "approver" with people_only = true.
+Viewer = Annotated[platform.User, Depends(platform.require_role("viewer"))]
+Editor = Annotated[platform.User, Depends(platform.require_role("editor"))]
 jobs.register(KINDS)
 
 
@@ -83,7 +89,8 @@ if (HERE / "ui").is_dir():
 # the view `job`, which follows it with the kit's tool `job_status` until it
 # ends, then shows its result. The kit also serves `job_cancel` and, from the
 # jobs, `state` (what waits for review, what runs, what failed): no code here.
-# agent.md is the agent's guide. Who started a job is the person the call is
+# agent.md is the agent's guide. Both tools are the role editor's (app.toml
+# [[role]]): the kit refuses an agent without it. Who started a job is the person the call is
 # for, else the calling agent.
 #
 # effect (app.toml) says what a call does: "read" (nothing changes), "change"
@@ -169,7 +176,7 @@ def home(request: Request) -> HTMLResponse:
 
 
 @app.post("/jobs")
-async def start_job(request: Request, user: SignedIn):
+async def start_job(request: Request, user: Editor):
     typed = (await platform.read_form(request)).get("text", "")
     text = typed.strip()
     if not 0 < len(text) <= 2000:
@@ -186,11 +193,13 @@ def job_page(request: Request, job_id: UUID) -> HTMLResponse:
     job = _job_or_404(job_id)
     # The heading names the kind in words ("job_<kind>"); without one, the kit's "Job".
     title = say.get(f"job_{job.kind}")
+    # The files, for those who may download them.
+    may_see = platform.may(platform.current_user(request), "viewer")
     return render(
         request,
         "job.html",
         job=job,
-        files=jobs.files(job),
+        files=jobs.files(job) if may_see else [],
         job_title=title,
         # UX rule F2: how long such a job usually takes, and Cancel while it works.
         typical=jobs.typical(job.kind),
@@ -199,7 +208,7 @@ def job_page(request: Request, job_id: UUID) -> HTMLResponse:
 
 
 @app.get("/jobs/{job_id}/files/{name}")
-def download(job_id: UUID, name: str, _: SignedIn) -> FileResponse:
+def download(job_id: UUID, name: str, _: Viewer) -> FileResponse:
     job = _job_or_404(job_id)
     # Only a name the folder lists: no paths, so nothing outside the job's folder.
     if name not in jobs.files(job):
@@ -208,7 +217,7 @@ def download(job_id: UUID, name: str, _: SignedIn) -> FileResponse:
 
 
 @app.post("/jobs/{job_id}/approve")
-async def approve(request: Request, job_id: UUID, _: SignedIn) -> RedirectResponse:
+async def approve(request: Request, job_id: UUID, _: Editor) -> RedirectResponse:
     await platform.read_form(request)  # refuses a post from another site
     if not await run_in_threadpool(jobs.approve, job_id):
         raise platform.PageError(409)
@@ -216,7 +225,7 @@ async def approve(request: Request, job_id: UUID, _: SignedIn) -> RedirectRespon
 
 
 @app.post("/jobs/{job_id}/retry")
-async def retry(request: Request, job_id: UUID, user: SignedIn) -> RedirectResponse:
+async def retry(request: Request, job_id: UUID, user: Editor) -> RedirectResponse:
     """UX rule A3: a failed job is never a dead end. The same work again, as a new job."""
     await platform.read_form(request)  # refuses a post from another site
     new_id = await run_in_threadpool(jobs.retry, job_id, user.display)
@@ -226,7 +235,7 @@ async def retry(request: Request, job_id: UUID, user: SignedIn) -> RedirectRespo
 
 
 @app.post("/jobs/{job_id}/cancel")
-async def cancel(request: Request, job_id: UUID, _: SignedIn) -> RedirectResponse:
+async def cancel(request: Request, job_id: UUID, _: Editor) -> RedirectResponse:
     """UX rule F2: a person stops a job. Queued: at once; running: before its next step."""
     await platform.read_form(request)  # refuses a post from another site
     if await run_in_threadpool(jobs.cancel, job_id) is None:
