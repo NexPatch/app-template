@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/NexPatch/app-template/compare/v1.8.0...v1.8.1) (2026-12-21)
+
+
+### Fehlerbehebungen
+
+* the release builds its asset with app-kit 1.27.0 ([#41](https://github.com/NexPatch/app-template/issues/41)) ([84cb6a0](https://github.com/NexPatch/app-template/commit/84cb6a02ae98fb233c25110fdac6a5e00b256c77))
+
 ## [1.8.0](https://github.com/NexPatch/app-template/compare/v1.7.0...v1.8.0) (2026-12-21)
 
 
