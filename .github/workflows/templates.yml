@@ -42,8 +42,11 @@ jobs:
             echo "::error::a placeholder in a lock or pyproject: the lock would not match the app"
             exit 1
           fi
-      - name: The kit pinned in base/ is the kit CI uses
-        run: grep -qF "$KIT_WHEEL" base/pyproject.toml
+      - name: The kit pinned in base/ is the kit CI and the release use
+        run: |
+          grep -qF "$KIT_WHEEL" base/pyproject.toml
+          grep -qF "$KIT_WHEEL" .github/workflows/release-please.yml
+          grep -qF "$KIT_SHA256" .github/workflows/release-please.yml
       # The app bridge creates new app repositories from NexPatch/app-ci
       # (plan 036), which holds a copy of base/'s CI files: keep it in step.
       - name: NexPatch/app-ci holds base's CI files

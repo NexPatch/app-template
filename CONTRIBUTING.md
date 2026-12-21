@@ -41,7 +41,9 @@ image read-only, as apphost does, and `nexpatch-app check --live` against it.
 
 All container templates share `base/pyproject.toml` and `base/uv.lock`.
 Change the kit's version in the wheel URL (or a package), then lock in a
-copy of `base/` and commit both files:
+copy of `base/` and commit both files. The same version and its SHA-256 are in
+`.github/workflows/templates.yml` and `release-please.yml` (`KIT_WHEEL`,
+`KIT_SHA256`); CI refuses a difference:
 
 ```bash
 d=$(mktemp -d) && cp base/pyproject.toml "$d" && (cd "$d" && uv lock) && cp "$d/uv.lock" base/
