@@ -88,7 +88,7 @@ in CI checks the running app's `/_app/agent`, state, tools and views.
 ## Two example roles
 
 `web` and `jobs` apps start with two roles (NexPatch/infra plan 059,
-D425–D433; the kit release that brings `[[role]]` or newer), declared in the
+D425–D433; app-kit 1.27.0 or newer), declared in the
 layer's `pages.toml` and written into `app.toml` by `nexpatch-app new`:
 
 | Role | `web` | `jobs` |
