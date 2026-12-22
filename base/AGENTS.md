@@ -10,6 +10,21 @@ between apps, data rules, D253–D258). The whole contract is the kit's
 `contract/CONTRACT.md`. This app was made from the template `@@TEMPLATE@@`
 of NexPatch/app-template.
 
+## Where work belongs
+
+The skill knows how, the sandbox does the heavy work, a tool is the action,
+the connection decides who may use it, and the app keeps the result and gets
+the person's yes (NexPatch/infra plan 054, D381). For this app:
+
+- A result that must last, wait for a person's yes or be shown to people
+  belongs in the app (its database or volume, its review page).
+- Work longer than a few minutes is a job (`jobs` template), never a
+  long request or a background process in the sandbox.
+- Files come and go by reference, never through the model: the kit's
+  handoff comes with plan 054 step 4 (D382).
+
+More: [Where work belongs](https://github.com/NexPatch/infra/blob/develop/docs/where-work-belongs.md).
+
 ## The stack is fixed
 
 Python 3.12 with exactly the packages in `pyproject.toml` and `uv.lock`:
