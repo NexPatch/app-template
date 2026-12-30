@@ -8,6 +8,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from nexpatch_app import config
 from nexpatch_app.testing import render_view
 
 from app.main import CONFIG, app
@@ -87,12 +88,12 @@ def test_an_agent_starts_a_job_and_follows_it(database_url, data_dir, agent, mon
         assert state["attention"] == []
 
 
-# --- the agent inside the app (NexPatch/infra plan 051) -------------------------
+# --- the agent inside the app (NexPatch/infra plans 051 and 057) ----------------
 
 
 def test_the_agent_inside_in_app_toml():
-    """The panel needs the state; a job's page is a workspace (D366, D368, D370)."""
-    assert CONFIG.agent.panel is True
+    """The agent window is on without a key; a job's page is a workspace (D366, D370)."""
+    assert config.window_on(CONFIG)
     assert CONFIG.agent.state is True
     layouts = {p.path: p.layout for p in CONFIG.pages}
     assert (layouts["/"], layouts["/jobs/{job_id}"]) == ("list", "workspace")
@@ -109,9 +110,8 @@ def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
     database_url, data_dir, access, agent, monkeypatch
 ):
     """The button "Ask for changes" hands the job to the agent: its kind, state
-    and result in plain text, never who started it (everyone in the app sees the
-    thread, D350). Without agents granted, the page still draws (the panel stays
-    empty)."""
+    and result in plain text, never who started it. Without agents granted, the
+    page still draws, without the window."""
     from nexpatch_app.jobs import worker
 
     from app.main import about_job
@@ -131,7 +131,7 @@ def test_the_agent_hears_about_a_job_and_the_page_offers_ask(
         assert "anna" not in about.context
         assert about_job(str(uuid.uuid4())) is None
         # The installation puts an agent into the app (NEXPATCH_AGENTS, apphost
-        # 0.23.0); without one the ask button and the panel stay away.
+        # 0.23.0); without one the ask button stays away.
         assert "Ask for changes" not in client.get(started["href"], headers=editor).text
         monkeypatch.setenv(
             "NEXPATCH_AGENTS",

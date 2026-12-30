@@ -121,18 +121,16 @@ def result_text(job: jobs.Job) -> str:
     return result.read_text(encoding="utf-8")[:2000] if result.is_file() else ""
 
 
-# --- the agent inside the app (plan 051) -------------------------------------------
-# app.toml [agent] panel = true: on the overview and on a job's page (layout
-# "workspace") the kit draws the agent the installation put in the app
-# (site.toml [[apps.app]] agents, the lead first; platform.agents()), what it
-# does now, what waits for a person, and Ask. Without "agents" in needs and
-# that grant the panel stays empty. Never name an agent here: the
-# installation chooses them (D367).
+# --- the agent inside the app (plan 057) -------------------------------------------
+# On every page the kit draws the window of the agent the installation put in
+# the app (site.toml [[apps.app]] agents, the lead first; platform.agents()):
+# what it does now, what waits for a person, and each person's conversations.
+# Without "agents" in needs and that grant there is no window. Never name an
+# agent here: the installation chooses them (D367).
 #
 # "Ask for changes" on a job's page (ask_button in app/templates/job.html)
 # hands the job to the agent. This hook tells the agent what "job:<id>" is:
-# plain text that everyone who opens the app may read, since the thread is the
-# app's (D350). The job's kind, state and result, never who started it. What
+# plain text with the job's kind, state and result, never who started it. What
 # the agent then changes goes through the app's own tools (start_example), and
 # a person approves the result here.
 

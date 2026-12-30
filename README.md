@@ -113,7 +113,7 @@ new` writes it into `app.toml` with the pages:
 | Template | Pages (layout, icon) | `[look]` | The agent inside |
 |---|---|---|---|
 | `web` | `/` notes (`list`, `notebook-pen`) | `density = "comfortable"`, no artwork | none |
-| `jobs` | `/` jobs (`list`, `list-checks`); `/jobs/{job_id}` (`workspace`) | web's | `[agent] panel = true`; "Ask for changes" on a finished job (`ask_button`), and `about_job` (`@platform.agent_about("job")`) tells the agent what the job is |
+| `jobs` | `/` jobs (`list`, `list-checks`); `/jobs/{job_id}` (`workspace`) | web's | the agent window (the kit's, no key needed); "Ask for changes" on a finished job (`ask_button`), and `about_job` (`@platform.agent_about("job")`) tells the agent what the job is |
 | `--frontend` | adds `/ui` (`page`, `app-window`) | as the template | as the template |
 | `--briefing` | `/` today (`page`, `sun`) | web's | none (no state yet) |
 
@@ -121,8 +121,8 @@ No template names an artwork: an installation's pictures are its own, so
 the glow stays until the app names one of its `[[brand.artwork]]`. No
 template names an agent either (D367): the installation puts agents in the
 app (`[[apps.app]] agents`, the lead first), and `platform.agents()` gives
-them. The `jobs` template keeps `needs = ["database", "volume"]`: its panel
-stays empty until the app adds `"agents"` and gets the grant.
+them. The `jobs` template keeps `needs = ["database", "volume"]`: it
+shows no agent until the app adds `"agents"` and gets the grant.
 
 ## The `jobs` template
 
