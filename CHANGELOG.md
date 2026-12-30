@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.9.0](https://github.com/NexPatch/app-template/compare/v1.8.1...v1.9.0) (2026-12-30)
+
+
+### Neue Funktionen
+
+* where work belongs, in the repository's and every app's AGENTS.md (infra plan 054, D381) ([#35](https://github.com/NexPatch/app-template/issues/35)) ([3b4d0e5](https://github.com/NexPatch/app-template/commit/3b4d0e5502214c728d7851bda45fde509fb150cc))
+
+
+### Fehlerbehebungen
+
+* new jobs apps no longer set the old agent panel key ([#44](https://github.com/NexPatch/app-template/issues/44)) ([1b0c881](https://github.com/NexPatch/app-template/commit/1b0c881f1e23ab0ae1133f0404519a405974e0d1))
+
 ## [1.8.1](https://github.com/NexPatch/app-template/compare/v1.8.0...v1.8.1) (2026-12-21)
 
 
