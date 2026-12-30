@@ -259,25 +259,24 @@ draws all of it; `app.toml` only declares:
   glass at the top of the overview with its credit. `icon = "<name>"` on a
   `[[pages]]` entry puts the page's line icon in a tile. No picture, colour
   or font of the app's own, and nothing decorative moves (L6).
-- **The agent panel** (D368). `[agent] panel = true` (it needs `state =
-  true`) shows, on the overview and on `workspace` pages, the lead agent's
-  face, name and role, what it does now (from the app's jobs), what waits
-  for a person, and an Ask box. The app needs `"agents"` in `needs` and the
-  installation's grant; without them the panel stays empty.
+- **The agent window** (plan 057). The kit draws the lead agent's window on
+  every page, with each person's own conversations, what the agent does now
+  (from the app's jobs) and what waits for a person. It needs no key in
+  `app.toml` and no template: only `"database"` and `"agents"` in `needs` and
+  the installation's grant. `[agent] window = false` turns it off.
 - **Ask on the work.** `ask_button("<kind>:<id>", say.ask_changes)` from
-  `nexpatch/ui.html` on an item hands it to the agent. A hook tells the
+  `nexpatch/agent.html` on an item hands it to the agent. A hook tells the
   agent what the item is: `@platform.agent_about("<kind>")` on a function
   that takes the id and returns `platform.About(title, context, href)`, or
   `None` when there is no such item (the `jobs` template's `about_job`).
-  The context is plain text that everyone in the app may read: the thread
-  is the app's (D350), so no personal data and no secrets. What the agent
+  The context is plain text for the agent: no personal data and no
+  secrets. What the agent
   changes goes through the app's own tools, and its answer is a draft a
   person accepts.
 
 `nexpatch-app check` warns (D370; errors from 2027-02-01) when a `gallery`
-or `workspace` page does not fill its blocks, `panel` comes without
-`state`, or (`check --live`) `artwork` names a picture the installation
-does not have.
+or `workspace` page does not fill its blocks, or (`check --live`) `artwork`
+names a picture the installation does not have.
 
 ## Template `jobs`: slow work, files, several steps
 
@@ -320,7 +319,7 @@ frame"). Fill their blocks; don't draw the parts yourself:
 | `detail` | one record | `heading`, `state`, `facts` (`<dt>`/`<dd>`), `actions`, `history` | `state` |
 | `job` | work over 10 s | the kit's job page (`nexpatch/job.html`) | see the jobs template |
 | `gallery` | templates, a library, pictures, videos | `heading`, `action`, `cards` (posters in a grid), `empty` | `items` |
-| `workspace` | where a person and the agent work on one thing | `heading`, `work`, `panel` (`agent_panel()` from `nexpatch/ui.html`); a job's page extends the kit's `nexpatch/job.html`, which sits on it (`result`, `decision`, `panel`) | see the jobs template's `job.html` |
+| `workspace` | where a person and the agent work on one thing | `heading`, `work`, `panel` (optional: the app's own, beside the work); a job's page extends the kit's `nexpatch/job.html`, which sits on it (`result`, `decision`, `panel`) | see the jobs template's `job.html` |
 
 `heading` defaults to the page's words from `[[pages]]`. A side bar entry
 that lists things known only at run time (a project's sub pages) comes from

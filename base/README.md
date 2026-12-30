@@ -100,10 +100,10 @@ D364–D370): the whole window up to a wide limit, each page on the layout of
 its purpose (`gallery` for templates and media, `workspace` where a person
 and the agent work on one thing), the style guide's section header, icon
 tiles and the installation's artwork. `app.toml` says only `[look]`
-(`artwork`, `density`) and each page's `layout` and `icon`. With `[agent]
-panel = true` the kit shows the app's lead agent on the overview and on
-`workspace` pages: its face, what it does now, what waits for a person, and
-Ask. See [AGENTS.md](AGENTS.md), "Room, the look and the agent inside".
+(`artwork`, `density`) and each page's `layout` and `icon`. Once the
+installation grants the app an agent, the kit shows the agent's window on
+every page: what it does now, what waits for a person, and each person's own
+conversations. See [AGENTS.md](AGENTS.md), "Room, the look and the agent inside".
 
 ## Run it locally
 
