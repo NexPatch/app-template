@@ -9,6 +9,12 @@ This repository holds the **templates** NexPatch apps are made from
   and follow the AGENTS.md *in the app*. Choose the template by what the app
   needs: no state → `page`; records and screens → `web`; slow work, files,
   several steps → `jobs`; `--frontend` only for studio-like screens.
+- **Is it an app at all?** The skill knows how, the sandbox does the heavy
+  work, a tool is the action, the connection decides who may use it, and the
+  app keeps the result and gets the person's yes
+  (NexPatch/infra plan 054, D381). An app is right when a result must last,
+  be approved or be shown to people, or the work is longer than one command;
+  know-how alone is a skill. See [Where work belongs](https://github.com/NexPatch/infra/blob/develop/docs/where-work-belongs.md).
 - **Changing a template?** Each layer is a folder of files as they land in
   the app (`dot-x` → `.x`, `@@NAME@@` and the other placeholders filled in).
   A later layer replaces a whole file of an earlier one; there is no patching.
